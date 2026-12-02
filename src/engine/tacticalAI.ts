@@ -151,7 +151,7 @@ function scoreOption(
         if (myMon && myMon.hpPct > 65) {
           return (style === 'aggressive' ? 92 : 74) + jitter;
         }
-        return 18 + jitter;
+        return jitter + 18;
       }
       return (style === 'stall' ? 68 : 48) + jitter;
     }

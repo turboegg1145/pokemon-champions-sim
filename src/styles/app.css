@@ -194,7 +194,7 @@ textarea {
   border-color: #8c9bae;
 }
 
-.btn-sm {
+.btn-mini {
   padding: 4px 9px;
   font-size: 12px;
   min-height: 28px;
@@ -878,7 +878,7 @@ textarea {
   border: 1px solid #ffffff;
 }
 
-.ps-weather-strip {
+.ps-weather-bar {
   position: absolute;
   top: 6px;
   left: 102px;
@@ -1246,7 +1246,7 @@ textarea {
 .anim-faint { opacity: 0.1; transform: translateY(14px) scale(0.8); }
 
 /* AI Thought Strip below Battle Screen */
-.ps-thought-strip {
+.ps-thought-bar {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
   gap: 6px;
@@ -1591,7 +1591,7 @@ textarea {
   gap: 6px;
 }
 
-.foe-preview-strip {
+.foe-preview-bar {
   display: flex;
   align-items: center;
   gap: 5px;
@@ -1826,7 +1826,7 @@ textarea {
   color: #222222;
 }
 
-.modal-card.modal-sm {
+.modal-card.modal-compact {
   max-width: 440px;
 }
 
@@ -2075,7 +2075,7 @@ textarea {
 }
 
 /* Leaderboard */
-.stat-strip {
+.stat-bar {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 8px;
@@ -2468,7 +2468,7 @@ textarea {
   width: 100%;
 }
 
-.tb-team-strip {
+.tb-team-bar {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;

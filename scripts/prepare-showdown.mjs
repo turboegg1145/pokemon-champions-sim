@@ -51,6 +51,61 @@ const BASE_DATA_FILES = [
 for (const f of BASE_DATA_FILES) {
   copyFile(`data/${f}`);
 }
+// Sanitize aliases.ts: drop unused Japanese romaji, CAP, chat slang, and CompoundWordNames
+{
+  const aliasesPath = path.join(OUT_DIR, 'data/aliases.ts');
+  const lines = fs.readFileSync(aliasesPath, 'utf8').split(/\r?\n/);
+  const dropSections = [
+    '// Pokéstar Studios',
+    '// Cosmetic Pokestar Studios formes',
+    '// items',
+    '// pokemon',
+    '// ultra beast codenames',
+    '// moves',
+    '// z-moves',
+    '// Max moves',
+    '// G-Max Moves',
+    '// tags',
+    '// Japanese names',
+    '// CAP',
+  ];
+  const keepSections = [
+    '// formats',
+    '// mega evos',
+    '// formes',
+    '// base formes',
+    '// totem formes',
+    '// Past Paradox Pokemon',
+    '// Future Paradox Pokemon',
+    '// cosmetic formes',
+    '// abilities',
+  ];
+  const badSubs = ['futa', 'assvest', 'cofag', 'shit', 'butt', 'screw', 'sucker', 'r18', '18+', 'strip'];
+  const out = [];
+  let keep = true;
+  for (const line of lines) {
+    if (line.startsWith('export const CompoundWordNames')) break;
+    if (line.startsWith('export const Aliases') || line.trim() === '};') {
+      out.push(line);
+      continue;
+    }
+    const trimmed = line.trim();
+    if (trimmed.startsWith('//')) {
+      if (dropSections.some(s => trimmed.startsWith(s))) keep = false;
+      else if (keepSections.some(s => trimmed.startsWith(s))) {
+        keep = true;
+        out.push(line);
+      }
+      continue;
+    }
+    if (!keep) continue;
+    const low = line.toLowerCase();
+    if (badSubs.some(b => low.includes(b))) continue;
+    out.push(line);
+  }
+  out.push('', 'export const CompoundWordNames: string[] = [];', '');
+  fs.writeFileSync(aliasesPath, out.join('\n'));
+}
 // Empty base learnsets (Champions overrides all legal species learnsets)
 fs.writeFileSync(
   path.join(OUT_DIR, 'data/learnsets.ts'),

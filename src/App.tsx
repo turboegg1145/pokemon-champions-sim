@@ -481,7 +481,7 @@ export const App: React.FC = () => {
             <section className="lobby-section">
               <div className="section-head">
                 <h3>选择出战队伍</h3>
-                <button type="button" className="btn btn-sm btn-ps-primary" onClick={handleOpenTeamBuilder}>
+                <button type="button" className="btn btn-mini btn-ps-primary" onClick={handleOpenTeamBuilder}>
                   打开队伍构建器
                 </button>
               </div>
@@ -630,7 +630,7 @@ export const App: React.FC = () => {
               speedDelay={speedDelay}
               coachLoading={coachLoading}
               coachHint={coachHint}
-              canUseCoach={true}
+              coachEnabled={true}
               onSubmitChoice={cmd => {
                 setTooltipTarget(null);
                 controllerRef.current?.submitPlayerChoice(cmd);

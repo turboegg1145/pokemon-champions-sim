@@ -313,13 +313,13 @@ export const TeamBuilder: React.FC<TeamBuilderProps> = ({
       {/* Top Toolbar */}
       <div className="tb-topbar">
         <div className="tb-topbar-left">
-          <button type="button" className="btn btn-sm" onClick={onBack}>
+          <button type="button" className="btn btn-mini" onClick={onBack}>
             返回大厅
           </button>
           <h2>Champions 队伍构建器</h2>
         </div>
         <div className="tb-topbar-actions">
-          <button type="button" className="btn btn-sm" onClick={handleCreateEmptyTeam}>
+          <button type="button" className="btn btn-mini" onClick={handleCreateEmptyTeam}>
             新建空白队
           </button>
           <select
@@ -337,17 +337,17 @@ export const TeamBuilder: React.FC<TeamBuilderProps> = ({
               </option>
             ))}
           </select>
-          <button type="button" className="btn btn-sm" onClick={handleOpenImportExport}>
+          <button type="button" className="btn btn-mini" onClick={handleOpenImportExport}>
             导入 / 导出文本
           </button>
           {currentTeam && (
             <>
-              <button type="button" className="btn btn-sm" onClick={handleValidate}>
+              <button type="button" className="btn btn-mini" onClick={handleValidate}>
                 校验合法性
               </button>
               <button
                 type="button"
-                className="btn btn-ps-primary btn-sm"
+                className="btn btn-ps-primary btn-mini"
                 onClick={() => onUseTeamInLobby(currentTeam.id, currentTeam.formatId)}
               >
                 保存并去对战
@@ -358,7 +358,7 @@ export const TeamBuilder: React.FC<TeamBuilderProps> = ({
       </div>
 
       {/* Saved Teams Selector Strip */}
-      <div className="tb-team-strip">
+      <div className="tb-team-bar">
         {teams.length === 0 ? (
           <div className="tb-empty-hint">
             <span>还没有自定义队伍，点击上方「新建空白队」或直接「从租借队复制微调」开始构筑！</span>
@@ -413,7 +413,7 @@ export const TeamBuilder: React.FC<TeamBuilderProps> = ({
                 <option value="gen9championsbssregmd">级别单打 (Reg M-D)</option>
               </select>
             </label>
-            <button type="button" className="btn btn-sm danger-text" onClick={handleDeleteTeam}>
+            <button type="button" className="btn btn-mini danger-text" onClick={handleDeleteTeam}>
               删除此队
             </button>
           </div>
@@ -594,42 +594,42 @@ export const TeamBuilder: React.FC<TeamBuilderProps> = ({
                 <div className="tb-spread-presets">
                   <button
                     type="button"
-                    className="btn btn-sm"
+                    className="btn btn-mini"
                     onClick={() => applyQuickSpread({ hp: 2, atk: 32, def: 0, spa: 0, spd: 0, spe: 32 }, 'Jolly')}
                   >
                     物攻速 32/32
                   </button>
                   <button
                     type="button"
-                    className="btn btn-sm"
+                    className="btn btn-mini"
                     onClick={() => applyQuickSpread({ hp: 2, atk: 0, def: 0, spa: 32, spd: 0, spe: 32 }, 'Timid')}
                   >
                     特攻速 32/32
                   </button>
                   <button
                     type="button"
-                    className="btn btn-sm"
+                    className="btn btn-mini"
                     onClick={() => applyQuickSpread({ hp: 32, atk: 32, def: 2, spa: 0, spd: 0, spe: 0 }, 'Adamant')}
                   >
                     血攻 32/32
                   </button>
                   <button
                     type="button"
-                    className="btn btn-sm"
+                    className="btn btn-mini"
                     onClick={() => applyQuickSpread({ hp: 32, atk: 0, def: 0, spa: 32, spd: 2, spe: 0 }, 'Modest')}
                   >
                     血特攻 32/32
                   </button>
                   <button
                     type="button"
-                    className="btn btn-sm"
+                    className="btn btn-mini"
                     onClick={() => applyQuickSpread({ hp: 32, atk: 0, def: 32, spa: 0, spd: 2, spe: 0 }, 'Bold')}
                   >
                     血防 32/32
                   </button>
                   <button
                     type="button"
-                    className="btn btn-sm"
+                    className="btn btn-mini"
                     onClick={() => applyQuickSpread({ hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0 })}
                   >
                     清零
@@ -927,7 +927,7 @@ export const TeamBuilder: React.FC<TeamBuilderProps> = ({
       {/* Import / Export Modal */}
       {importOpen && (
         <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="导入或导出队伍文本">
-          <div className="modal-card modal-sm">
+          <div className="modal-card modal-compact">
             <div className="modal-header">
               <div>
                 <h2>导入 / 导出 Showdown 队伍文本</h2>
@@ -948,14 +948,14 @@ export const TeamBuilder: React.FC<TeamBuilderProps> = ({
               {pasteStatus && <small className="field-hint">{pasteStatus}</small>}
             </div>
             <div className="modal-footer">
-              <button type="button" className="btn btn-sm" onClick={handleCopyPaste}>
+              <button type="button" className="btn btn-mini" onClick={handleCopyPaste}>
                 复制文本
               </button>
               <div className="tb-modal-right-btns">
-                <button type="button" className="btn btn-sm" onClick={() => setImportOpen(false)}>
+                <button type="button" className="btn btn-mini" onClick={() => setImportOpen(false)}>
                   取消
                 </button>
-                <button type="button" className="btn btn-ps-primary btn-sm" onClick={handleApplyPaste}>
+                <button type="button" className="btn btn-ps-primary btn-mini" onClick={handleApplyPaste}>
                   导入到当前队
                 </button>
               </div>

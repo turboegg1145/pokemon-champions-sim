@@ -34,7 +34,7 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
 
   return (
     <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="冠军连胜排行榜">
-      <div className="modal-card modal-sm">
+      <div className="modal-card modal-compact">
         <div className="modal-header">
           <div>
             <h2>🏆 冠军连胜榜</h2>
@@ -46,7 +46,7 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
         </div>
 
         <div className="modal-body">
-          <div className="stat-strip">
+          <div className="stat-bar">
             <div className="stat-box">
               <span className="stat-num">{localBestStreak}</span>
               <span className="stat-lbl">最高连胜</span>
@@ -63,7 +63,7 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
 
           <div className="rank-header-row">
             <strong>{fromCloud ? 'B站全站连胜榜' : '站内榜单'}</strong>
-            <button type="button" className="btn btn-ghost btn-sm" disabled={loading} onClick={onRefresh}>
+            <button type="button" className="btn btn-ghost btn-mini" disabled={loading} onClick={onRefresh}>
               {loading ? '加载中...' : '刷新榜单'}
             </button>
           </div>

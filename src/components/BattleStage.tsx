@@ -497,7 +497,7 @@ export const BattleStage = forwardRef<BattleStageHandle, BattleStageProps>(
 
             {/* Weather / Field / Side Condition Tags */}
             {(weatherBadges.length > 0 || state.p1.sideConditions.length > 0 || state.p2.sideConditions.length > 0) && (
-              <div className="ps-weather-strip">
+              <div className="ps-weather-bar">
                 {state.p1.sideConditions.map(c => (
                   <span key={`p1-${c}`} className="ps-cond p1">蓝方 {c}</span>
                 ))}
@@ -573,7 +573,7 @@ export const BattleStage = forwardRef<BattleStageHandle, BattleStageProps>(
 
         {/* AI Thought Bubbles Strip */}
         {(state.p1Thought || state.p2Thought) && (
-          <div className="ps-thought-strip">
+          <div className="ps-thought-bar">
             {state.p1Thought && (
               <div className="ps-thought p1" key={state.p1Thought.timestamp}>
                 <strong>{state.p1Thought.speaker}：</strong>

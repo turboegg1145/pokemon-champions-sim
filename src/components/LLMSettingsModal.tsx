@@ -284,7 +284,7 @@ export const LLMSettingsModal: React.FC<LLMSettingsModalProps> = ({
                   <span className="form-label">模型 ID</span>
                   <button
                     type="button"
-                    className="btn btn-sm"
+                    className="btn btn-mini"
                     disabled={fetchingModels}
                     onClick={handleFetchModels}
                   >
@@ -330,7 +330,7 @@ export const LLMSettingsModal: React.FC<LLMSettingsModalProps> = ({
                   {currentEffort && (
                     <button
                       type="button"
-                      className="btn btn-sm"
+                      className="btn btn-mini"
                       onClick={() => updateCurrent({ reasoningEffort: '' })}
                     >
                       恢复默认
@@ -377,7 +377,7 @@ export const LLMSettingsModal: React.FC<LLMSettingsModalProps> = ({
                   {currentBrain.maxTokens ? (
                     <button
                       type="button"
-                      className="btn btn-sm"
+                      className="btn btn-mini"
                       onClick={() => updateCurrent({ maxTokens: null })}
                     >
                       恢复默认
@@ -456,7 +456,7 @@ export const LLMSettingsModal: React.FC<LLMSettingsModalProps> = ({
 
         <div className="modal-footer">
           <div className="footer-left">
-            <button type="button" className="btn btn-sm" onClick={handleSync}>
+            <button type="button" className="btn btn-mini" onClick={handleSync}>
               {isToyHost() ? '同步配置到 B 站云存档' : '保存配置到本地'}
             </button>
             {syncMsg && <span className="sync-msg">{syncMsg}</span>}

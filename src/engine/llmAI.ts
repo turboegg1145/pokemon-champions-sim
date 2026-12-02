@@ -73,7 +73,7 @@ export const LLM_PERSONAS: LLMPersonaOption[] = [
   },
   {
     id: 'stall',
-    name: '阴间受队大师',
+    name: '铁桶联防大师',
     tag: '消耗联防',
     fallbackStyle: 'stall',
     systemPrompt:
@@ -82,7 +82,7 @@ export const LLM_PERSONAS: LLMPersonaOption[] = [
   {
     id: 'commentator',
     name: 'B站整活解说',
-    tag: '毒舌玩梗',
+    tag: '幽默玩梗',
     fallbackStyle: 'chaotic',
     systemPrompt:
       '你是 B 站高人气宝可梦对战 UP 主兼硬核选手，既懂 Champions 赛制博弈又擅长幽默吐槽和心理读换。用风趣生动、像弹幕解说一样的中文说出你的决策想法（20-48字，保持文明友善）。',

@@ -92,6 +92,20 @@ def fetch_url(url: str) -> bytes | None:
     return None
 
 
+MIN_SPRITE_DIM = 64
+
+
+def pad_min_dim(img: Image.Image) -> Image.Image:
+    rgba = img.convert("RGBA")
+    w, h = rgba.size
+    if w >= MIN_SPRITE_DIM and h >= MIN_SPRITE_DIM:
+        return rgba
+    nw, nh = max(w, MIN_SPRITE_DIM), max(h, MIN_SPRITE_DIM)
+    canvas = Image.new("RGBA", (nw, nh), (0, 0, 0, 0))
+    canvas.paste(rgba, ((nw - w) // 2, (nh - h) // 2))
+    return canvas
+
+
 def convert_to_webp(raw: bytes, is_gif: bool) -> bytes:
     im = Image.open(io.BytesIO(raw))
     out = io.BytesIO()
@@ -99,7 +113,7 @@ def convert_to_webp(raw: bytes, is_gif: bool) -> bytes:
         frames, durations = [], []
         try:
             while True:
-                frames.append(im.convert("RGBA"))
+                frames.append(pad_min_dim(im))
                 durations.append(im.info.get("duration", 50) or 50)
                 im.seek(im.tell() + 1)
         except EOFError:
@@ -144,7 +158,7 @@ def convert_to_webp(raw: bytes, is_gif: bool) -> bytes:
             frames[0].save(out, format="WEBP", quality=82, method=6)
             return out.getvalue()
     else:
-        im.convert("RGBA").save(out, format="WEBP", quality=82, method=6)
+        pad_min_dim(im).save(out, format="WEBP", quality=82, method=6)
         return out.getvalue()
 
 

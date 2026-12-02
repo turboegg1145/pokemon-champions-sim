@@ -18,7 +18,7 @@ interface CommandDeckProps {
   speedDelay: number;
   coachLoading: boolean;
   coachHint: string;
-  canUseCoach: boolean;
+  coachEnabled: boolean;
   onSubmitChoice: (cmd: string) => void;
   onTogglePause: () => void;
   onChangeSpeed: (ms: number) => void;
@@ -43,7 +43,7 @@ export const CommandDeck: React.FC<CommandDeckProps> = ({
   speedDelay,
   coachLoading,
   coachHint,
-  canUseCoach,
+  coachEnabled,
   onSubmitChoice,
   onTogglePause,
   onChangeSpeed,
@@ -220,12 +220,12 @@ export const CommandDeck: React.FC<CommandDeckProps> = ({
             </span>
           </div>
           <div className="preview-actions">
-            <button type="button" className="btn btn-sm" onClick={quickRandomPick}>
+            <button type="button" className="btn btn-mini" onClick={quickRandomPick}>
               随机选出
             </button>
             <button
               type="button"
-              className="btn btn-ps-primary btn-sm"
+              className="btn btn-ps-primary btn-mini"
               disabled={pickedSlots.length !== maxPick}
               onClick={() => onSubmitChoice(`team ${pickedSlots.join(', ')}`)}
             >
@@ -235,7 +235,7 @@ export const CommandDeck: React.FC<CommandDeckProps> = ({
         </div>
 
         {state.p2.roster.length > 0 && (
-          <div className="foe-preview-strip">
+          <div className="foe-preview-bar">
             <span className="foe-preview-label">对手阵容：</span>
             {state.p2.roster.map((m, i) => (
               <span
@@ -471,13 +471,13 @@ export const CommandDeck: React.FC<CommandDeckProps> = ({
         <div className="deck-tools">
           <button
             type="button"
-            className="btn btn-sm"
+            className="btn btn-mini"
             disabled={coachLoading}
-            onClick={canUseCoach ? onAskCoach : onOpenLLMSettings}
+            onClick={coachEnabled ? onAskCoach : onOpenLLMSettings}
           >
             {coachLoading ? '推演中...' : 'AI军师'}
           </button>
-          <button type="button" className="btn btn-sm danger-text" onClick={onForfeit}>
+          <button type="button" className="btn btn-mini danger-text" onClick={onForfeit}>
             认输
           </button>
         </div>
@@ -497,7 +497,7 @@ export const CommandDeck: React.FC<CommandDeckProps> = ({
               选择【{pendingTargetMove.moveName}】的目标
               {pendingTargetMove.mega ? '（超级进化）' : ''}
             </span>
-            <button type="button" className="btn btn-sm" onClick={() => setPendingTargetMove(null)}>
+            <button type="button" className="btn btn-mini" onClick={() => setPendingTargetMove(null)}>
               返回
             </button>
           </div>
