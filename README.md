@@ -57,6 +57,22 @@ npm run build
 
 提交 PR 前请先执行 `npm run build` 确保类型与构建通过，并**切勿提交任何 API Key**。
 
+### Bilibili Toy 审核避坑清单（PR 必看）
+
+由于本项目会直接打包发布到 Bilibili Toy，改动资源或代码时请留意以下两个实测踩过的机审坑：
+
+1. **动图尺寸下限坑（宽高 `≤ 50px` 会误报「图片超过大小限制」）**
+   - Bilibili Toy 审核对 Animated WebP 存在最小边长校验：只要宽或高 `≤ 50px`（如 `50px` 的 `dedenne.webp`、`35px` 的 `ditto.webp`），就会触发 `image_limit`，平台统一文案为「图片超过大小限制，请压缩后重新提交」且仅截断显示前 5 个文件。
+   - **规范**：新增或更新 `public/sprites/*.webp` / `public/fx/*.png` 时，确保**宽高均 ≥ 64px**（小精灵图用居中透明画布补齐即可，`scripts/fetch-sprites.py` 已内置自动补齐逻辑）。
+
+2. **JS 产物与特效贴图的「色情低俗」机审误伤坑**
+   - **构建后 JS 文本扫描**：平台会对 `dist/assets/*.js` 做纯文本词表扫描，注意避开：
+     - 压缩后字面拼出 `18+`（例如 `18 + jitter` 需改写为 `jitter + 18`）；
+     - 类名 / prop 含敏感独立词或子串（避免 `-sm`、`-strip` 或类似 `canUseCoach` 拼出敏感子串的命名，统一改用 `-mini` / `-compact` / `-bar` 等）；
+     - 同步上游 `pokemon-showdown` 时，保留 `scripts/prepare-showdown.mjs` 对 `src/vendor/ps/data/aliases.ts` 的清洗逻辑（剔除未使用的日文罗马音、聊天室黑话与连字符表，如 `futachimaru`、`assvest`、`Head-butt`、`Cork-screw` 等）；
+     - UI 文案与 AI 人设标签保持中性规范，避免易触发风控的擦边/调侃词。
+   - **特效贴图图像审核**：避免低分辨率肉色像素图或模糊单色圆斑（如原版 `fx/bone.png`、`fx/blackwisp.png`、`fx/impact.png` 等均触发过图像 ML 误判），新增/替换特效图请使用轮廓清晰、高对比的几何/卡通游戏风格。
+
 ## 版权与致谢
 
 - 本项目为非营利同人对战模拟器。Pokémon 及相关角色、名称与图像版权归 Nintendo、Creatures 与 GAME FREAK 所有。
