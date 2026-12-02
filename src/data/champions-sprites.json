@@ -1,0 +1,1506 @@
+{
+  "venusaur": {
+    "name": "Venusaur",
+    "spriteId": "venusaur"
+  },
+  "venusaurmega": {
+    "name": "Venusaur-Mega",
+    "spriteId": "venusaur-mega"
+  },
+  "charizard": {
+    "name": "Charizard",
+    "spriteId": "charizard"
+  },
+  "charizardmegax": {
+    "name": "Charizard-Mega-X",
+    "spriteId": "charizard-megax"
+  },
+  "charizardmegay": {
+    "name": "Charizard-Mega-Y",
+    "spriteId": "charizard-megay"
+  },
+  "blastoise": {
+    "name": "Blastoise",
+    "spriteId": "blastoise"
+  },
+  "blastoisemega": {
+    "name": "Blastoise-Mega",
+    "spriteId": "blastoise-mega"
+  },
+  "beedrill": {
+    "name": "Beedrill",
+    "spriteId": "beedrill"
+  },
+  "beedrillmega": {
+    "name": "Beedrill-Mega",
+    "spriteId": "beedrill-mega"
+  },
+  "pidgeot": {
+    "name": "Pidgeot",
+    "spriteId": "pidgeot"
+  },
+  "pidgeotmega": {
+    "name": "Pidgeot-Mega",
+    "spriteId": "pidgeot-mega"
+  },
+  "arbok": {
+    "name": "Arbok",
+    "spriteId": "arbok"
+  },
+  "pikachu": {
+    "name": "Pikachu",
+    "spriteId": "pikachu"
+  },
+  "raichu": {
+    "name": "Raichu",
+    "spriteId": "raichu"
+  },
+  "raichualola": {
+    "name": "Raichu-Alola",
+    "spriteId": "raichu-alola"
+  },
+  "raichumegax": {
+    "name": "Raichu-Mega-X",
+    "spriteId": "raichu-megax"
+  },
+  "raichumegay": {
+    "name": "Raichu-Mega-Y",
+    "spriteId": "raichu-megay"
+  },
+  "clefable": {
+    "name": "Clefable",
+    "spriteId": "clefable"
+  },
+  "clefablemega": {
+    "name": "Clefable-Mega",
+    "spriteId": "clefable-mega"
+  },
+  "ninetales": {
+    "name": "Ninetales",
+    "spriteId": "ninetales"
+  },
+  "ninetalesalola": {
+    "name": "Ninetales-Alola",
+    "spriteId": "ninetales-alola"
+  },
+  "wigglytuff": {
+    "name": "Wigglytuff",
+    "spriteId": "wigglytuff"
+  },
+  "vileplume": {
+    "name": "Vileplume",
+    "spriteId": "vileplume"
+  },
+  "persian": {
+    "name": "Persian",
+    "spriteId": "persian"
+  },
+  "persianalola": {
+    "name": "Persian-Alola",
+    "spriteId": "persian-alola"
+  },
+  "arcanine": {
+    "name": "Arcanine",
+    "spriteId": "arcanine"
+  },
+  "arcaninehisui": {
+    "name": "Arcanine-Hisui",
+    "spriteId": "arcanine-hisui"
+  },
+  "alakazam": {
+    "name": "Alakazam",
+    "spriteId": "alakazam"
+  },
+  "alakazammega": {
+    "name": "Alakazam-Mega",
+    "spriteId": "alakazam-mega"
+  },
+  "machamp": {
+    "name": "Machamp",
+    "spriteId": "machamp"
+  },
+  "victreebel": {
+    "name": "Victreebel",
+    "spriteId": "victreebel"
+  },
+  "victreebelmega": {
+    "name": "Victreebel-Mega",
+    "spriteId": "victreebel-mega"
+  },
+  "slowbro": {
+    "name": "Slowbro",
+    "spriteId": "slowbro"
+  },
+  "slowbromega": {
+    "name": "Slowbro-Mega",
+    "spriteId": "slowbro-mega"
+  },
+  "slowbrogalar": {
+    "name": "Slowbro-Galar",
+    "spriteId": "slowbro-galar"
+  },
+  "farfetchd": {
+    "name": "Farfetch\\u2019d",
+    "spriteId": "farfetchu2019d"
+  },
+  "gengar": {
+    "name": "Gengar",
+    "spriteId": "gengar"
+  },
+  "gengarmega": {
+    "name": "Gengar-Mega",
+    "spriteId": "gengar-mega"
+  },
+  "kangaskhan": {
+    "name": "Kangaskhan",
+    "spriteId": "kangaskhan"
+  },
+  "kangaskhanmega": {
+    "name": "Kangaskhan-Mega",
+    "spriteId": "kangaskhan-mega"
+  },
+  "starmie": {
+    "name": "Starmie",
+    "spriteId": "starmie"
+  },
+  "starmiemega": {
+    "name": "Starmie-Mega",
+    "spriteId": "starmie-mega"
+  },
+  "mrmime": {
+    "name": "Mr. Mime",
+    "spriteId": "mrmime"
+  },
+  "pinsir": {
+    "name": "Pinsir",
+    "spriteId": "pinsir"
+  },
+  "pinsirmega": {
+    "name": "Pinsir-Mega",
+    "spriteId": "pinsir-mega"
+  },
+  "tauros": {
+    "name": "Tauros",
+    "spriteId": "tauros"
+  },
+  "taurospaldeacombat": {
+    "name": "Tauros-Paldea-Combat",
+    "spriteId": "tauros-paldeacombat"
+  },
+  "taurospaldeablaze": {
+    "name": "Tauros-Paldea-Blaze",
+    "spriteId": "tauros-paldeablaze"
+  },
+  "taurospaldeaaqua": {
+    "name": "Tauros-Paldea-Aqua",
+    "spriteId": "tauros-paldeaaqua"
+  },
+  "gyarados": {
+    "name": "Gyarados",
+    "spriteId": "gyarados"
+  },
+  "gyaradosmega": {
+    "name": "Gyarados-Mega",
+    "spriteId": "gyarados-mega"
+  },
+  "ditto": {
+    "name": "Ditto",
+    "spriteId": "ditto"
+  },
+  "vaporeon": {
+    "name": "Vaporeon",
+    "spriteId": "vaporeon"
+  },
+  "jolteon": {
+    "name": "Jolteon",
+    "spriteId": "jolteon"
+  },
+  "flareon": {
+    "name": "Flareon",
+    "spriteId": "flareon"
+  },
+  "aerodactyl": {
+    "name": "Aerodactyl",
+    "spriteId": "aerodactyl"
+  },
+  "aerodactylmega": {
+    "name": "Aerodactyl-Mega",
+    "spriteId": "aerodactyl-mega"
+  },
+  "snorlax": {
+    "name": "Snorlax",
+    "spriteId": "snorlax"
+  },
+  "dragonite": {
+    "name": "Dragonite",
+    "spriteId": "dragonite"
+  },
+  "dragonitemega": {
+    "name": "Dragonite-Mega",
+    "spriteId": "dragonite-mega"
+  },
+  "meganium": {
+    "name": "Meganium",
+    "spriteId": "meganium"
+  },
+  "meganiummega": {
+    "name": "Meganium-Mega",
+    "spriteId": "meganium-mega"
+  },
+  "typhlosion": {
+    "name": "Typhlosion",
+    "spriteId": "typhlosion"
+  },
+  "typhlosionhisui": {
+    "name": "Typhlosion-Hisui",
+    "spriteId": "typhlosion-hisui"
+  },
+  "feraligatr": {
+    "name": "Feraligatr",
+    "spriteId": "feraligatr"
+  },
+  "feraligatrmega": {
+    "name": "Feraligatr-Mega",
+    "spriteId": "feraligatr-mega"
+  },
+  "ariados": {
+    "name": "Ariados",
+    "spriteId": "ariados"
+  },
+  "ampharos": {
+    "name": "Ampharos",
+    "spriteId": "ampharos"
+  },
+  "ampharosmega": {
+    "name": "Ampharos-Mega",
+    "spriteId": "ampharos-mega"
+  },
+  "azumarill": {
+    "name": "Azumarill",
+    "spriteId": "azumarill"
+  },
+  "politoed": {
+    "name": "Politoed",
+    "spriteId": "politoed"
+  },
+  "espeon": {
+    "name": "Espeon",
+    "spriteId": "espeon"
+  },
+  "umbreon": {
+    "name": "Umbreon",
+    "spriteId": "umbreon"
+  },
+  "slowking": {
+    "name": "Slowking",
+    "spriteId": "slowking"
+  },
+  "slowkinggalar": {
+    "name": "Slowking-Galar",
+    "spriteId": "slowking-galar"
+  },
+  "forretress": {
+    "name": "Forretress",
+    "spriteId": "forretress"
+  },
+  "steelix": {
+    "name": "Steelix",
+    "spriteId": "steelix"
+  },
+  "steelixmega": {
+    "name": "Steelix-Mega",
+    "spriteId": "steelix-mega"
+  },
+  "qwilfish": {
+    "name": "Qwilfish",
+    "spriteId": "qwilfish"
+  },
+  "scizor": {
+    "name": "Scizor",
+    "spriteId": "scizor"
+  },
+  "scizormega": {
+    "name": "Scizor-Mega",
+    "spriteId": "scizor-mega"
+  },
+  "heracross": {
+    "name": "Heracross",
+    "spriteId": "heracross"
+  },
+  "heracrossmega": {
+    "name": "Heracross-Mega",
+    "spriteId": "heracross-mega"
+  },
+  "skarmory": {
+    "name": "Skarmory",
+    "spriteId": "skarmory"
+  },
+  "skarmorymega": {
+    "name": "Skarmory-Mega",
+    "spriteId": "skarmory-mega"
+  },
+  "houndoom": {
+    "name": "Houndoom",
+    "spriteId": "houndoom"
+  },
+  "houndoommega": {
+    "name": "Houndoom-Mega",
+    "spriteId": "houndoom-mega"
+  },
+  "tyranitar": {
+    "name": "Tyranitar",
+    "spriteId": "tyranitar"
+  },
+  "tyranitarmega": {
+    "name": "Tyranitar-Mega",
+    "spriteId": "tyranitar-mega"
+  },
+  "sceptile": {
+    "name": "Sceptile",
+    "spriteId": "sceptile"
+  },
+  "sceptilemega": {
+    "name": "Sceptile-Mega",
+    "spriteId": "sceptile-mega"
+  },
+  "blaziken": {
+    "name": "Blaziken",
+    "spriteId": "blaziken"
+  },
+  "blazikenmega": {
+    "name": "Blaziken-Mega",
+    "spriteId": "blaziken-mega"
+  },
+  "swampert": {
+    "name": "Swampert",
+    "spriteId": "swampert"
+  },
+  "swampertmega": {
+    "name": "Swampert-Mega",
+    "spriteId": "swampert-mega"
+  },
+  "pelipper": {
+    "name": "Pelipper",
+    "spriteId": "pelipper"
+  },
+  "gardevoir": {
+    "name": "Gardevoir",
+    "spriteId": "gardevoir"
+  },
+  "gardevoirmega": {
+    "name": "Gardevoir-Mega",
+    "spriteId": "gardevoir-mega"
+  },
+  "sableye": {
+    "name": "Sableye",
+    "spriteId": "sableye"
+  },
+  "sableyemega": {
+    "name": "Sableye-Mega",
+    "spriteId": "sableye-mega"
+  },
+  "mawile": {
+    "name": "Mawile",
+    "spriteId": "mawile"
+  },
+  "mawilemega": {
+    "name": "Mawile-Mega",
+    "spriteId": "mawile-mega"
+  },
+  "aggron": {
+    "name": "Aggron",
+    "spriteId": "aggron"
+  },
+  "aggronmega": {
+    "name": "Aggron-Mega",
+    "spriteId": "aggron-mega"
+  },
+  "medicham": {
+    "name": "Medicham",
+    "spriteId": "medicham"
+  },
+  "medichammega": {
+    "name": "Medicham-Mega",
+    "spriteId": "medicham-mega"
+  },
+  "manectric": {
+    "name": "Manectric",
+    "spriteId": "manectric"
+  },
+  "manectricmega": {
+    "name": "Manectric-Mega",
+    "spriteId": "manectric-mega"
+  },
+  "swalot": {
+    "name": "Swalot",
+    "spriteId": "swalot"
+  },
+  "sharpedo": {
+    "name": "Sharpedo",
+    "spriteId": "sharpedo"
+  },
+  "sharpedomega": {
+    "name": "Sharpedo-Mega",
+    "spriteId": "sharpedo-mega"
+  },
+  "camerupt": {
+    "name": "Camerupt",
+    "spriteId": "camerupt"
+  },
+  "cameruptmega": {
+    "name": "Camerupt-Mega",
+    "spriteId": "camerupt-mega"
+  },
+  "torkoal": {
+    "name": "Torkoal",
+    "spriteId": "torkoal"
+  },
+  "grumpig": {
+    "name": "Grumpig",
+    "spriteId": "grumpig"
+  },
+  "flygon": {
+    "name": "Flygon",
+    "spriteId": "flygon"
+  },
+  "altaria": {
+    "name": "Altaria",
+    "spriteId": "altaria"
+  },
+  "altariamega": {
+    "name": "Altaria-Mega",
+    "spriteId": "altaria-mega"
+  },
+  "zangoose": {
+    "name": "Zangoose",
+    "spriteId": "zangoose"
+  },
+  "seviper": {
+    "name": "Seviper",
+    "spriteId": "seviper"
+  },
+  "milotic": {
+    "name": "Milotic",
+    "spriteId": "milotic"
+  },
+  "castform": {
+    "name": "Castform",
+    "spriteId": "castform"
+  },
+  "kecleon": {
+    "name": "Kecleon",
+    "spriteId": "kecleon"
+  },
+  "banette": {
+    "name": "Banette",
+    "spriteId": "banette"
+  },
+  "banettemega": {
+    "name": "Banette-Mega",
+    "spriteId": "banette-mega"
+  },
+  "chimecho": {
+    "name": "Chimecho",
+    "spriteId": "chimecho"
+  },
+  "chimechomega": {
+    "name": "Chimecho-Mega",
+    "spriteId": "chimecho-mega"
+  },
+  "absol": {
+    "name": "Absol",
+    "spriteId": "absol"
+  },
+  "absolmega": {
+    "name": "Absol-Mega",
+    "spriteId": "absol-mega"
+  },
+  "absolmegaz": {
+    "name": "Absol-Mega-Z",
+    "spriteId": "absol-megaz"
+  },
+  "glalie": {
+    "name": "Glalie",
+    "spriteId": "glalie"
+  },
+  "glaliemega": {
+    "name": "Glalie-Mega",
+    "spriteId": "glalie-mega"
+  },
+  "salamence": {
+    "name": "Salamence",
+    "spriteId": "salamence"
+  },
+  "salamencemega": {
+    "name": "Salamence-Mega",
+    "spriteId": "salamence-mega"
+  },
+  "metagross": {
+    "name": "Metagross",
+    "spriteId": "metagross"
+  },
+  "metagrossmega": {
+    "name": "Metagross-Mega",
+    "spriteId": "metagross-mega"
+  },
+  "regirock": {
+    "name": "Regirock",
+    "spriteId": "regirock"
+  },
+  "regice": {
+    "name": "Regice",
+    "spriteId": "regice"
+  },
+  "registeel": {
+    "name": "Registeel",
+    "spriteId": "registeel"
+  },
+  "latias": {
+    "name": "Latias",
+    "spriteId": "latias"
+  },
+  "latiasmega": {
+    "name": "Latias-Mega",
+    "spriteId": "latias-mega"
+  },
+  "latios": {
+    "name": "Latios",
+    "spriteId": "latios"
+  },
+  "latiosmega": {
+    "name": "Latios-Mega",
+    "spriteId": "latios-mega"
+  },
+  "torterra": {
+    "name": "Torterra",
+    "spriteId": "torterra"
+  },
+  "infernape": {
+    "name": "Infernape",
+    "spriteId": "infernape"
+  },
+  "empoleon": {
+    "name": "Empoleon",
+    "spriteId": "empoleon"
+  },
+  "staraptor": {
+    "name": "Staraptor",
+    "spriteId": "staraptor"
+  },
+  "staraptormega": {
+    "name": "Staraptor-Mega",
+    "spriteId": "staraptor-mega"
+  },
+  "luxray": {
+    "name": "Luxray",
+    "spriteId": "luxray"
+  },
+  "roserade": {
+    "name": "Roserade",
+    "spriteId": "roserade"
+  },
+  "rampardos": {
+    "name": "Rampardos",
+    "spriteId": "rampardos"
+  },
+  "bastiodon": {
+    "name": "Bastiodon",
+    "spriteId": "bastiodon"
+  },
+  "lopunny": {
+    "name": "Lopunny",
+    "spriteId": "lopunny"
+  },
+  "lopunnymega": {
+    "name": "Lopunny-Mega",
+    "spriteId": "lopunny-mega"
+  },
+  "spiritomb": {
+    "name": "Spiritomb",
+    "spriteId": "spiritomb"
+  },
+  "garchomp": {
+    "name": "Garchomp",
+    "spriteId": "garchomp"
+  },
+  "garchompmega": {
+    "name": "Garchomp-Mega",
+    "spriteId": "garchomp-mega"
+  },
+  "garchompmegaz": {
+    "name": "Garchomp-Mega-Z",
+    "spriteId": "garchomp-megaz"
+  },
+  "lucario": {
+    "name": "Lucario",
+    "spriteId": "lucario"
+  },
+  "lucariomega": {
+    "name": "Lucario-Mega",
+    "spriteId": "lucario-mega"
+  },
+  "lucariomegaz": {
+    "name": "Lucario-Mega-Z",
+    "spriteId": "lucario-megaz"
+  },
+  "hippowdon": {
+    "name": "Hippowdon",
+    "spriteId": "hippowdon"
+  },
+  "toxicroak": {
+    "name": "Toxicroak",
+    "spriteId": "toxicroak"
+  },
+  "abomasnow": {
+    "name": "Abomasnow",
+    "spriteId": "abomasnow"
+  },
+  "abomasnowmega": {
+    "name": "Abomasnow-Mega",
+    "spriteId": "abomasnow-mega"
+  },
+  "weavile": {
+    "name": "Weavile",
+    "spriteId": "weavile"
+  },
+  "rhyperior": {
+    "name": "Rhyperior",
+    "spriteId": "rhyperior"
+  },
+  "leafeon": {
+    "name": "Leafeon",
+    "spriteId": "leafeon"
+  },
+  "glaceon": {
+    "name": "Glaceon",
+    "spriteId": "glaceon"
+  },
+  "gliscor": {
+    "name": "Gliscor",
+    "spriteId": "gliscor"
+  },
+  "mamoswine": {
+    "name": "Mamoswine",
+    "spriteId": "mamoswine"
+  },
+  "porygonz": {
+    "name": "Porygon-Z",
+    "spriteId": "porygon-z"
+  },
+  "gallade": {
+    "name": "Gallade",
+    "spriteId": "gallade"
+  },
+  "gallademega": {
+    "name": "Gallade-Mega",
+    "spriteId": "gallade-mega"
+  },
+  "froslass": {
+    "name": "Froslass",
+    "spriteId": "froslass"
+  },
+  "froslassmega": {
+    "name": "Froslass-Mega",
+    "spriteId": "froslass-mega"
+  },
+  "rotom": {
+    "name": "Rotom",
+    "spriteId": "rotom"
+  },
+  "rotomheat": {
+    "name": "Rotom-Heat",
+    "spriteId": "rotom-heat"
+  },
+  "rotomwash": {
+    "name": "Rotom-Wash",
+    "spriteId": "rotom-wash"
+  },
+  "rotomfrost": {
+    "name": "Rotom-Frost",
+    "spriteId": "rotom-frost"
+  },
+  "rotomfan": {
+    "name": "Rotom-Fan",
+    "spriteId": "rotom-fan"
+  },
+  "rotommow": {
+    "name": "Rotom-Mow",
+    "spriteId": "rotom-mow"
+  },
+  "heatran": {
+    "name": "Heatran",
+    "spriteId": "heatran"
+  },
+  "heatranmega": {
+    "name": "Heatran-Mega",
+    "spriteId": "heatran-mega"
+  },
+  "regigigas": {
+    "name": "Regigigas",
+    "spriteId": "regigigas"
+  },
+  "serperior": {
+    "name": "Serperior",
+    "spriteId": "serperior"
+  },
+  "emboar": {
+    "name": "Emboar",
+    "spriteId": "emboar"
+  },
+  "emboarmega": {
+    "name": "Emboar-Mega",
+    "spriteId": "emboar-mega"
+  },
+  "samurott": {
+    "name": "Samurott",
+    "spriteId": "samurott"
+  },
+  "samurotthisui": {
+    "name": "Samurott-Hisui",
+    "spriteId": "samurott-hisui"
+  },
+  "watchog": {
+    "name": "Watchog",
+    "spriteId": "watchog"
+  },
+  "liepard": {
+    "name": "Liepard",
+    "spriteId": "liepard"
+  },
+  "simisage": {
+    "name": "Simisage",
+    "spriteId": "simisage"
+  },
+  "simisear": {
+    "name": "Simisear",
+    "spriteId": "simisear"
+  },
+  "simipour": {
+    "name": "Simipour",
+    "spriteId": "simipour"
+  },
+  "musharna": {
+    "name": "Musharna",
+    "spriteId": "musharna"
+  },
+  "excadrill": {
+    "name": "Excadrill",
+    "spriteId": "excadrill"
+  },
+  "excadrillmega": {
+    "name": "Excadrill-Mega",
+    "spriteId": "excadrill-mega"
+  },
+  "audino": {
+    "name": "Audino",
+    "spriteId": "audino"
+  },
+  "audinomega": {
+    "name": "Audino-Mega",
+    "spriteId": "audino-mega"
+  },
+  "conkeldurr": {
+    "name": "Conkeldurr",
+    "spriteId": "conkeldurr"
+  },
+  "scolipede": {
+    "name": "Scolipede",
+    "spriteId": "scolipede"
+  },
+  "scolipedemega": {
+    "name": "Scolipede-Mega",
+    "spriteId": "scolipede-mega"
+  },
+  "whimsicott": {
+    "name": "Whimsicott",
+    "spriteId": "whimsicott"
+  },
+  "krookodile": {
+    "name": "Krookodile",
+    "spriteId": "krookodile"
+  },
+  "scrafty": {
+    "name": "Scrafty",
+    "spriteId": "scrafty"
+  },
+  "scraftymega": {
+    "name": "Scrafty-Mega",
+    "spriteId": "scrafty-mega"
+  },
+  "cofagrigus": {
+    "name": "Cofagrigus",
+    "spriteId": "cofagrigus"
+  },
+  "garbodor": {
+    "name": "Garbodor",
+    "spriteId": "garbodor"
+  },
+  "zoroark": {
+    "name": "Zoroark",
+    "spriteId": "zoroark"
+  },
+  "zoroarkhisui": {
+    "name": "Zoroark-Hisui",
+    "spriteId": "zoroark-hisui"
+  },
+  "reuniclus": {
+    "name": "Reuniclus",
+    "spriteId": "reuniclus"
+  },
+  "vanilluxe": {
+    "name": "Vanilluxe",
+    "spriteId": "vanilluxe"
+  },
+  "emolga": {
+    "name": "Emolga",
+    "spriteId": "emolga"
+  },
+  "eelektross": {
+    "name": "Eelektross",
+    "spriteId": "eelektross"
+  },
+  "eelektrossmega": {
+    "name": "Eelektross-Mega",
+    "spriteId": "eelektross-mega"
+  },
+  "chandelure": {
+    "name": "Chandelure",
+    "spriteId": "chandelure"
+  },
+  "chandeluremega": {
+    "name": "Chandelure-Mega",
+    "spriteId": "chandelure-mega"
+  },
+  "beartic": {
+    "name": "Beartic",
+    "spriteId": "beartic"
+  },
+  "cryogonal": {
+    "name": "Cryogonal",
+    "spriteId": "cryogonal"
+  },
+  "stunfisk": {
+    "name": "Stunfisk",
+    "spriteId": "stunfisk"
+  },
+  "stunfiskgalar": {
+    "name": "Stunfisk-Galar",
+    "spriteId": "stunfisk-galar"
+  },
+  "golurk": {
+    "name": "Golurk",
+    "spriteId": "golurk"
+  },
+  "golurkmega": {
+    "name": "Golurk-Mega",
+    "spriteId": "golurk-mega"
+  },
+  "hydreigon": {
+    "name": "Hydreigon",
+    "spriteId": "hydreigon"
+  },
+  "volcarona": {
+    "name": "Volcarona",
+    "spriteId": "volcarona"
+  },
+  "cobalion": {
+    "name": "Cobalion",
+    "spriteId": "cobalion"
+  },
+  "terrakion": {
+    "name": "Terrakion",
+    "spriteId": "terrakion"
+  },
+  "virizion": {
+    "name": "Virizion",
+    "spriteId": "virizion"
+  },
+  "chesnaught": {
+    "name": "Chesnaught",
+    "spriteId": "chesnaught"
+  },
+  "chesnaughtmega": {
+    "name": "Chesnaught-Mega",
+    "spriteId": "chesnaught-mega"
+  },
+  "delphox": {
+    "name": "Delphox",
+    "spriteId": "delphox"
+  },
+  "delphoxmega": {
+    "name": "Delphox-Mega",
+    "spriteId": "delphox-mega"
+  },
+  "greninja": {
+    "name": "Greninja",
+    "spriteId": "greninja"
+  },
+  "greninjabond": {
+    "name": "Greninja-Bond",
+    "spriteId": "greninja-bond"
+  },
+  "greninjamega": {
+    "name": "Greninja-Mega",
+    "spriteId": "greninja-mega"
+  },
+  "diggersby": {
+    "name": "Diggersby",
+    "spriteId": "diggersby"
+  },
+  "talonflame": {
+    "name": "Talonflame",
+    "spriteId": "talonflame"
+  },
+  "vivillon": {
+    "name": "Vivillon",
+    "spriteId": "vivillon"
+  },
+  "pyroar": {
+    "name": "Pyroar",
+    "spriteId": "pyroar"
+  },
+  "pyroarmega": {
+    "name": "Pyroar-Mega",
+    "spriteId": "pyroar-mega"
+  },
+  "floetteeternal": {
+    "name": "Floette-Eternal",
+    "spriteId": "floette-eternal"
+  },
+  "floettemega": {
+    "name": "Floette-Mega",
+    "spriteId": "floette-mega"
+  },
+  "florges": {
+    "name": "Florges",
+    "spriteId": "florges"
+  },
+  "gogoat": {
+    "name": "Gogoat",
+    "spriteId": "gogoat"
+  },
+  "pangoro": {
+    "name": "Pangoro",
+    "spriteId": "pangoro"
+  },
+  "furfrou": {
+    "name": "Furfrou",
+    "spriteId": "furfrou"
+  },
+  "meowstic": {
+    "name": "Meowstic",
+    "spriteId": "meowstic"
+  },
+  "meowsticf": {
+    "name": "Meowstic-F",
+    "spriteId": "meowstic-f"
+  },
+  "meowsticmmega": {
+    "name": "Meowstic-M-Mega",
+    "spriteId": "meowstic-mmega"
+  },
+  "meowsticfmega": {
+    "name": "Meowstic-F-Mega",
+    "spriteId": "meowstic-fmega"
+  },
+  "aegislash": {
+    "name": "Aegislash",
+    "spriteId": "aegislash"
+  },
+  "aromatisse": {
+    "name": "Aromatisse",
+    "spriteId": "aromatisse"
+  },
+  "slurpuff": {
+    "name": "Slurpuff",
+    "spriteId": "slurpuff"
+  },
+  "malamar": {
+    "name": "Malamar",
+    "spriteId": "malamar"
+  },
+  "malamarmega": {
+    "name": "Malamar-Mega",
+    "spriteId": "malamar-mega"
+  },
+  "barbaracle": {
+    "name": "Barbaracle",
+    "spriteId": "barbaracle"
+  },
+  "barbaraclemega": {
+    "name": "Barbaracle-Mega",
+    "spriteId": "barbaracle-mega"
+  },
+  "dragalge": {
+    "name": "Dragalge",
+    "spriteId": "dragalge"
+  },
+  "dragalgemega": {
+    "name": "Dragalge-Mega",
+    "spriteId": "dragalge-mega"
+  },
+  "clawitzer": {
+    "name": "Clawitzer",
+    "spriteId": "clawitzer"
+  },
+  "heliolisk": {
+    "name": "Heliolisk",
+    "spriteId": "heliolisk"
+  },
+  "tyrantrum": {
+    "name": "Tyrantrum",
+    "spriteId": "tyrantrum"
+  },
+  "aurorus": {
+    "name": "Aurorus",
+    "spriteId": "aurorus"
+  },
+  "sylveon": {
+    "name": "Sylveon",
+    "spriteId": "sylveon"
+  },
+  "hawlucha": {
+    "name": "Hawlucha",
+    "spriteId": "hawlucha"
+  },
+  "hawluchamega": {
+    "name": "Hawlucha-Mega",
+    "spriteId": "hawlucha-mega"
+  },
+  "dedenne": {
+    "name": "Dedenne",
+    "spriteId": "dedenne"
+  },
+  "goodra": {
+    "name": "Goodra",
+    "spriteId": "goodra"
+  },
+  "goodrahisui": {
+    "name": "Goodra-Hisui",
+    "spriteId": "goodra-hisui"
+  },
+  "klefki": {
+    "name": "Klefki",
+    "spriteId": "klefki"
+  },
+  "trevenant": {
+    "name": "Trevenant",
+    "spriteId": "trevenant"
+  },
+  "gourgeist": {
+    "name": "Gourgeist",
+    "spriteId": "gourgeist"
+  },
+  "gourgeistsmall": {
+    "name": "Gourgeist-Small",
+    "spriteId": "gourgeist-small"
+  },
+  "gourgeistlarge": {
+    "name": "Gourgeist-Large",
+    "spriteId": "gourgeist-large"
+  },
+  "gourgeistsuper": {
+    "name": "Gourgeist-Super",
+    "spriteId": "gourgeist-super"
+  },
+  "avalugg": {
+    "name": "Avalugg",
+    "spriteId": "avalugg"
+  },
+  "avalugghisui": {
+    "name": "Avalugg-Hisui",
+    "spriteId": "avalugg-hisui"
+  },
+  "noivern": {
+    "name": "Noivern",
+    "spriteId": "noivern"
+  },
+  "decidueye": {
+    "name": "Decidueye",
+    "spriteId": "decidueye"
+  },
+  "decidueyehisui": {
+    "name": "Decidueye-Hisui",
+    "spriteId": "decidueye-hisui"
+  },
+  "incineroar": {
+    "name": "Incineroar",
+    "spriteId": "incineroar"
+  },
+  "primarina": {
+    "name": "Primarina",
+    "spriteId": "primarina"
+  },
+  "toucannon": {
+    "name": "Toucannon",
+    "spriteId": "toucannon"
+  },
+  "crabominable": {
+    "name": "Crabominable",
+    "spriteId": "crabominable"
+  },
+  "crabominablemega": {
+    "name": "Crabominable-Mega",
+    "spriteId": "crabominable-mega"
+  },
+  "lycanroc": {
+    "name": "Lycanroc",
+    "spriteId": "lycanroc"
+  },
+  "lycanrocmidnight": {
+    "name": "Lycanroc-Midnight",
+    "spriteId": "lycanroc-midnight"
+  },
+  "lycanrocdusk": {
+    "name": "Lycanroc-Dusk",
+    "spriteId": "lycanroc-dusk"
+  },
+  "toxapex": {
+    "name": "Toxapex",
+    "spriteId": "toxapex"
+  },
+  "mudsdale": {
+    "name": "Mudsdale",
+    "spriteId": "mudsdale"
+  },
+  "araquanid": {
+    "name": "Araquanid",
+    "spriteId": "araquanid"
+  },
+  "salazzle": {
+    "name": "Salazzle",
+    "spriteId": "salazzle"
+  },
+  "tsareena": {
+    "name": "Tsareena",
+    "spriteId": "tsareena"
+  },
+  "oranguru": {
+    "name": "Oranguru",
+    "spriteId": "oranguru"
+  },
+  "passimian": {
+    "name": "Passimian",
+    "spriteId": "passimian"
+  },
+  "golisopod": {
+    "name": "Golisopod",
+    "spriteId": "golisopod"
+  },
+  "golisopodmega": {
+    "name": "Golisopod-Mega",
+    "spriteId": "golisopod-mega"
+  },
+  "mimikyu": {
+    "name": "Mimikyu",
+    "spriteId": "mimikyu"
+  },
+  "drampa": {
+    "name": "Drampa",
+    "spriteId": "drampa"
+  },
+  "drampamega": {
+    "name": "Drampa-Mega",
+    "spriteId": "drampa-mega"
+  },
+  "kommoo": {
+    "name": "Kommo-o",
+    "spriteId": "kommo-o"
+  },
+  "rillaboom": {
+    "name": "Rillaboom",
+    "spriteId": "rillaboom"
+  },
+  "cinderace": {
+    "name": "Cinderace",
+    "spriteId": "cinderace"
+  },
+  "inteleon": {
+    "name": "Inteleon",
+    "spriteId": "inteleon"
+  },
+  "corviknight": {
+    "name": "Corviknight",
+    "spriteId": "corviknight"
+  },
+  "thievul": {
+    "name": "Thievul",
+    "spriteId": "thievul"
+  },
+  "flapple": {
+    "name": "Flapple",
+    "spriteId": "flapple"
+  },
+  "appletun": {
+    "name": "Appletun",
+    "spriteId": "appletun"
+  },
+  "sandaconda": {
+    "name": "Sandaconda",
+    "spriteId": "sandaconda"
+  },
+  "toxtricity": {
+    "name": "Toxtricity",
+    "spriteId": "toxtricity"
+  },
+  "toxtricitylowkey": {
+    "name": "Toxtricity-Low-Key",
+    "spriteId": "toxtricity-lowkey"
+  },
+  "grapploct": {
+    "name": "Grapploct",
+    "spriteId": "grapploct"
+  },
+  "polteageist": {
+    "name": "Polteageist",
+    "spriteId": "polteageist"
+  },
+  "hatterene": {
+    "name": "Hatterene",
+    "spriteId": "hatterene"
+  },
+  "grimmsnarl": {
+    "name": "Grimmsnarl",
+    "spriteId": "grimmsnarl"
+  },
+  "perrserker": {
+    "name": "Perrserker",
+    "spriteId": "perrserker"
+  },
+  "sirfetchd": {
+    "name": "Sirfetch\\u2019d",
+    "spriteId": "sirfetchu2019d"
+  },
+  "mrrime": {
+    "name": "Mr. Rime",
+    "spriteId": "mrrime"
+  },
+  "runerigus": {
+    "name": "Runerigus",
+    "spriteId": "runerigus"
+  },
+  "alcremie": {
+    "name": "Alcremie",
+    "spriteId": "alcremie"
+  },
+  "falinks": {
+    "name": "Falinks",
+    "spriteId": "falinks"
+  },
+  "falinksmega": {
+    "name": "Falinks-Mega",
+    "spriteId": "falinks-mega"
+  },
+  "pincurchin": {
+    "name": "Pincurchin",
+    "spriteId": "pincurchin"
+  },
+  "indeedee": {
+    "name": "Indeedee",
+    "spriteId": "indeedee"
+  },
+  "indeedeef": {
+    "name": "Indeedee-F",
+    "spriteId": "indeedee-f"
+  },
+  "morpeko": {
+    "name": "Morpeko",
+    "spriteId": "morpeko"
+  },
+  "dragapult": {
+    "name": "Dragapult",
+    "spriteId": "dragapult"
+  },
+  "regieleki": {
+    "name": "Regieleki",
+    "spriteId": "regieleki"
+  },
+  "regidrago": {
+    "name": "Regidrago",
+    "spriteId": "regidrago"
+  },
+  "wyrdeer": {
+    "name": "Wyrdeer",
+    "spriteId": "wyrdeer"
+  },
+  "kleavor": {
+    "name": "Kleavor",
+    "spriteId": "kleavor"
+  },
+  "basculegion": {
+    "name": "Basculegion",
+    "spriteId": "basculegion"
+  },
+  "basculegionf": {
+    "name": "Basculegion-F",
+    "spriteId": "basculegion-f"
+  },
+  "sneasler": {
+    "name": "Sneasler",
+    "spriteId": "sneasler"
+  },
+  "overqwil": {
+    "name": "Overqwil",
+    "spriteId": "overqwil"
+  },
+  "meowscarada": {
+    "name": "Meowscarada",
+    "spriteId": "meowscarada"
+  },
+  "skeledirge": {
+    "name": "Skeledirge",
+    "spriteId": "skeledirge"
+  },
+  "quaquaval": {
+    "name": "Quaquaval",
+    "spriteId": "quaquaval"
+  },
+  "pawmot": {
+    "name": "Pawmot",
+    "spriteId": "pawmot"
+  },
+  "maushold": {
+    "name": "Maushold",
+    "spriteId": "maushold"
+  },
+  "arboliva": {
+    "name": "Arboliva",
+    "spriteId": "arboliva"
+  },
+  "squawkabilly": {
+    "name": "Squawkabilly",
+    "spriteId": "squawkabilly"
+  },
+  "squawkabillyblue": {
+    "name": "Squawkabilly-Blue",
+    "spriteId": "squawkabilly-blue"
+  },
+  "squawkabillyyellow": {
+    "name": "Squawkabilly-Yellow",
+    "spriteId": "squawkabilly-yellow"
+  },
+  "squawkabillywhite": {
+    "name": "Squawkabilly-White",
+    "spriteId": "squawkabilly-white"
+  },
+  "garganacl": {
+    "name": "Garganacl",
+    "spriteId": "garganacl"
+  },
+  "armarouge": {
+    "name": "Armarouge",
+    "spriteId": "armarouge"
+  },
+  "ceruledge": {
+    "name": "Ceruledge",
+    "spriteId": "ceruledge"
+  },
+  "bellibolt": {
+    "name": "Bellibolt",
+    "spriteId": "bellibolt"
+  },
+  "mabosstiff": {
+    "name": "Mabosstiff",
+    "spriteId": "mabosstiff"
+  },
+  "grafaiai": {
+    "name": "Grafaiai",
+    "spriteId": "grafaiai"
+  },
+  "scovillain": {
+    "name": "Scovillain",
+    "spriteId": "scovillain"
+  },
+  "scovillainmega": {
+    "name": "Scovillain-Mega",
+    "spriteId": "scovillain-mega"
+  },
+  "espathra": {
+    "name": "Espathra",
+    "spriteId": "espathra"
+  },
+  "tinkaton": {
+    "name": "Tinkaton",
+    "spriteId": "tinkaton"
+  },
+  "palafin": {
+    "name": "Palafin",
+    "spriteId": "palafin"
+  },
+  "orthworm": {
+    "name": "Orthworm",
+    "spriteId": "orthworm"
+  },
+  "glimmora": {
+    "name": "Glimmora",
+    "spriteId": "glimmora"
+  },
+  "glimmoramega": {
+    "name": "Glimmora-Mega",
+    "spriteId": "glimmora-mega"
+  },
+  "houndstone": {
+    "name": "Houndstone",
+    "spriteId": "houndstone"
+  },
+  "flamigo": {
+    "name": "Flamigo",
+    "spriteId": "flamigo"
+  },
+  "dondozo": {
+    "name": "Dondozo",
+    "spriteId": "dondozo"
+  },
+  "tatsugiri": {
+    "name": "Tatsugiri",
+    "spriteId": "tatsugiri"
+  },
+  "tatsugiricurlymega": {
+    "name": "Tatsugiri-Curly-Mega",
+    "spriteId": "tatsugiri-curlymega"
+  },
+  "tatsugiridroopymega": {
+    "name": "Tatsugiri-Droopy-Mega",
+    "spriteId": "tatsugiri-droopymega"
+  },
+  "tatsugiristretchymega": {
+    "name": "Tatsugiri-Stretchy-Mega",
+    "spriteId": "tatsugiri-stretchymega"
+  },
+  "annihilape": {
+    "name": "Annihilape",
+    "spriteId": "annihilape"
+  },
+  "farigiraf": {
+    "name": "Farigiraf",
+    "spriteId": "farigiraf"
+  },
+  "kingambit": {
+    "name": "Kingambit",
+    "spriteId": "kingambit"
+  },
+  "baxcalibur": {
+    "name": "Baxcalibur",
+    "spriteId": "baxcalibur"
+  },
+  "baxcaliburmega": {
+    "name": "Baxcalibur-Mega",
+    "spriteId": "baxcalibur-mega"
+  },
+  "gholdengo": {
+    "name": "Gholdengo",
+    "spriteId": "gholdengo"
+  },
+  "sinistcha": {
+    "name": "Sinistcha",
+    "spriteId": "sinistcha"
+  },
+  "archaludon": {
+    "name": "Archaludon",
+    "spriteId": "archaludon"
+  },
+  "hydrapple": {
+    "name": "Hydrapple",
+    "spriteId": "hydrapple"
+  }
+}
