@@ -239,28 +239,42 @@ export const PokemonTooltip: React.FC<PokemonTooltipProps> = ({ target, state, o
     : Math.max(8, target.anchorY - 12);
 
   return (
-    <div
-      className={`ps-tooltip-card ${placeBelow ? 'below' : 'above'}`}
-      style={{ left: `${left}px`, top: `${top}px` }}
-      role="tooltip"
-      onClick={onClose}
-    >
-      <div className="ps-tt-head">
-        <div className="ps-tt-title">
-          <strong>{spInfo.zhName}</strong>
-          <span className="ps-tt-lv">
-            L{level}
-            {gender ? ` ${gender === 'M' ? '♂' : '♀'}` : ''}
-          </span>
-        </div>
-        <div className="ps-tt-types">
-          {types.map(t => (
-            <span key={t} className="ps-type-chip" style={{ backgroundColor: TYPE_COLORS[t] || '#777' }}>
-              {TYPE_ZH[t] || t}
+    <>
+      <div className="ps-tooltip-backdrop" onClick={onClose} aria-hidden="true" />
+      <div
+        className={`ps-tooltip-card ${placeBelow ? 'below' : 'above'}`}
+        style={{ left: `${left}px`, top: `${top}px` }}
+        role="tooltip"
+        onClick={e => e.stopPropagation()}
+      >
+        <div className="ps-tt-head">
+          <div className="ps-tt-title">
+            <strong>{spInfo.zhName}</strong>
+            <span className="ps-tt-lv">
+              L{level}
+              {gender ? ` ${gender === 'M' ? '♂' : '♀'}` : ''}
             </span>
-          ))}
+          </div>
+          <div className="ps-tt-head-right">
+            <div className="ps-tt-types">
+              {types.map(t => (
+                <span key={t} className="ps-type-chip" style={{ backgroundColor: TYPE_COLORS[t] || '#777' }}>
+                  {TYPE_ZH[t] || t}
+                </span>
+              ))}
+            </div>
+            {onClose && (
+              <button
+                type="button"
+                className="ps-tt-close"
+                onClick={onClose}
+                aria-label="关闭信息面板"
+              >
+                ✕
+              </button>
+            )}
+          </div>
         </div>
-      </div>
 
       {hpText && (
         <div className="ps-tt-row">
@@ -355,6 +369,7 @@ export const PokemonTooltip: React.FC<PokemonTooltipProps> = ({ target, state, o
           ))}
         </div>
       )}
-    </div>
+      </div>
+    </>
   );
 };

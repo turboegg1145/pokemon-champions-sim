@@ -330,13 +330,19 @@ export const BattleStage = forwardRef<BattleStageHandle, BattleStageProps>(
       const vp = viewportRef.current;
       if (!vp) return;
       const updateScale = () => {
-        const w = vp.clientWidth || 640;
-        setStageScale(w / 640);
+        const w = vp.getBoundingClientRect().width || vp.clientWidth || 640;
+        if (w > 0) setStageScale(w / 640);
       };
       updateScale();
       const ro = new ResizeObserver(updateScale);
       ro.observe(vp);
-      return () => ro.disconnect();
+      window.addEventListener('resize', updateScale);
+      window.addEventListener('orientationchange', updateScale);
+      return () => {
+        ro.disconnect();
+        window.removeEventListener('resize', updateScale);
+        window.removeEventListener('orientationchange', updateScale);
+      };
     }, []);
 
     // Initialize PsVfxScene once DOM layers mount
@@ -477,16 +483,16 @@ export const BattleStage = forwardRef<BattleStageHandle, BattleStageProps>(
 
         {/* Official Showdown 640x360 Aspect-Locked Viewport */}
         <div ref={viewportRef} className="ps-viewport" onClick={() => onInspectPokemon(null)}>
-          <div
-            ref={backdropRef}
-            className={`ps-backdrop-canvas ${
-              isRain ? 'weather-rain' : isSun ? 'weather-sun' : isSand ? 'weather-sand' : isSnow ? 'weather-snow' : ''
-            }`}
-            style={{
-              backgroundImage: `url(${bgUrl})`,
-              transform: `scale(${stageScale})`,
-            }}
-          >
+          <div className="ps-stage-scaler" style={{ transform: `scale(${stageScale})` }}>
+            <div
+              ref={backdropRef}
+              className={`ps-backdrop-canvas ${
+                isRain ? 'weather-rain' : isSun ? 'weather-sun' : isSand ? 'weather-sand' : isSnow ? 'weather-snow' : ''
+              }`}
+              style={{
+                backgroundImage: `url(${bgUrl})`,
+              }}
+            >
             {/* Showdown backgroundEffect layer (flashes, Trick Room, space, sunnyday, etc.) */}
             <div ref={bgFxRef} className="ps-bg-fx-layer" aria-hidden="true" />
             {isRain && <div className="ps-rain-overlay" aria-hidden="true" />}
@@ -568,6 +574,7 @@ export const BattleStage = forwardRef<BattleStageHandle, BattleStageProps>(
                 <span>{thinkingLabel}</span>
               </div>
             )}
+            </div>
           </div>
         </div>
 

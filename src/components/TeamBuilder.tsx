@@ -636,17 +636,18 @@ export const TeamBuilder: React.FC<TeamBuilderProps> = ({
                   </button>
                 </div>
 
-                <table className="tb-stats-table">
-                  <thead>
-                    <tr>
-                      <th>能力</th>
-                      <th>种族</th>
-                      <th>能力条</th>
-                      <th>点数 (0~32)</th>
-                      <th>滑块</th>
-                      <th>实数</th>
-                    </tr>
-                  </thead>
+                <div className="tb-table-scroll" role="region" aria-label="能力点数分配表" tabIndex={0}>
+                  <table className="tb-stats-table">
+                    <thead>
+                      <tr>
+                        <th>能力</th>
+                        <th>种族</th>
+                        <th className="tb-col-bar">能力条</th>
+                        <th>点数 (0~32)</th>
+                        <th>滑块</th>
+                        <th>实数</th>
+                      </tr>
+                    </thead>
                   <tbody>
                     {STAT_ROWS.map(({ key, label }) => {
                       const base = spInfo.baseStats[key];
@@ -720,8 +721,9 @@ export const TeamBuilder: React.FC<TeamBuilderProps> = ({
                         </tr>
                       );
                     })}
-                  </tbody>
-                </table>
+                    </tbody>
+                  </table>
+                </div>
 
                 <div className="tb-nature-row">
                   <label>性格</label>
@@ -893,7 +895,7 @@ export const TeamBuilder: React.FC<TeamBuilderProps> = ({
                         key={mv.id}
                         type="button"
                         disabled={alreadyPicked}
-                        className={`tb-list-row ${isCurrent ? 'selected' : ''}`}
+                        className={`tb-list-row is-move-row ${isCurrent ? 'selected' : ''}`}
                         onClick={() => {
                           updateCurrentMon(m => {
                             const nextMoves: [string, string, string, string] = [...m.moves];
@@ -926,7 +928,15 @@ export const TeamBuilder: React.FC<TeamBuilderProps> = ({
 
       {/* Import / Export Modal */}
       {importOpen && (
-        <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="导入或导出队伍文本">
+        <div
+          className="modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label="导入或导出队伍文本"
+          onClick={e => {
+            if (e.target === e.currentTarget) setImportOpen(false);
+          }}
+        >
           <div className="modal-card modal-compact">
             <div className="modal-header">
               <div>

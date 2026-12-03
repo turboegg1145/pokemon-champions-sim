@@ -33,7 +33,15 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
   const winRate = localGames > 0 ? Math.round((localWins / localGames) * 100) : 0;
 
   return (
-    <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="冠军连胜排行榜">
+    <div
+      className="modal-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-label="冠军连胜排行榜"
+      onClick={e => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
       <div className="modal-card modal-compact">
         <div className="modal-header">
           <div>

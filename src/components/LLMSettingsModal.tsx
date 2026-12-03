@@ -138,7 +138,15 @@ export const LLMSettingsModal: React.FC<LLMSettingsModalProps> = ({
     : '';
 
   return (
-    <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="AI 大脑配置">
+    <div
+      className="modal-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-label="AI 大脑配置"
+      onClick={e => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
       <div className="modal-card">
         <div className="modal-header">
           <div>

@@ -237,26 +237,33 @@ export const CommandDeck: React.FC<CommandDeckProps> = ({
         {state.p2.roster.length > 0 && (
           <div className="foe-preview-bar">
             <span className="foe-preview-label">对手阵容：</span>
-            {state.p2.roster.map((m, i) => (
-              <span
-                key={`foe-${i}`}
-                className="foe-preview-chip"
-                onMouseEnter={e => {
-                  const rect = e.currentTarget.getBoundingClientRect();
-                  onInspectPokemon({
-                    side: 'p2',
-                    species: m.species,
-                    rosterMon: m,
-                    anchorX: rect.left + rect.width / 2,
-                    anchorY: rect.top,
-                  });
-                }}
-                onMouseLeave={() => onInspectPokemon(null)}
-              >
-                <img src={getSpriteUrl(m.species)} alt={m.zhName} />
-                {m.zhName}
-              </span>
-            ))}
+            {state.p2.roster.map((m, i) => {
+              const inspectFoe = (el: HTMLElement) => {
+                const rect = el.getBoundingClientRect();
+                onInspectPokemon({
+                  side: 'p2',
+                  species: m.species,
+                  rosterMon: m,
+                  anchorX: rect.left + rect.width / 2,
+                  anchorY: rect.top,
+                });
+              };
+              return (
+                <span
+                  key={`foe-${i}`}
+                  className="foe-preview-chip"
+                  onMouseEnter={e => inspectFoe(e.currentTarget)}
+                  onMouseLeave={() => onInspectPokemon(null)}
+                  onClick={e => {
+                    e.stopPropagation();
+                    inspectFoe(e.currentTarget);
+                  }}
+                >
+                  <img src={getSpriteUrl(m.species)} alt={m.zhName} />
+                  {m.zhName}
+                </span>
+              );
+            })}
           </div>
         )}
 
