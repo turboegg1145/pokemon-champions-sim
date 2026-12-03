@@ -33,6 +33,7 @@ import {
   readLocalJSON,
   saveCloudKeys,
   submitWinStreak,
+  subscribeToySafeArea,
   writeLocalJSON,
 } from './sdk/toyBridge';
 
@@ -112,8 +113,10 @@ export const App: React.FC = () => {
   const [coachLoading, setCoachLoading] = useState(false);
   const [coachHint, setCoachHint] = useState('');
 
-  // Bootstrap Bilibili Toy profile & cloud storage once on mount
+  // Bootstrap Bilibili Toy safe area, profile & cloud storage once on mount
   useEffect(() => {
+    const stopSafeArea = subscribeToySafeArea();
+
     void (async () => {
       const prof = await fetchUserProfile();
       setProfile(prof);
@@ -147,6 +150,7 @@ export const App: React.FC = () => {
     })();
 
     return () => {
+      stopSafeArea();
       controllerRef.current?.destroy();
     };
   }, []);

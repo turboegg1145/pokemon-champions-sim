@@ -26,7 +26,26 @@ export interface MyRankInfo {
   score: number;
 }
 
+export interface ToySafeArea {
+  top: number;
+  right: number;
+  bottom: number;
+  left: number;
+}
+
+export interface ToyContainerState {
+  deviceType: 'phone' | 'tablet' | 'desktop' | 'unknown';
+  viewport: { width: number; height: number };
+  orientation: 'portrait' | 'landscape';
+  immersive: boolean;
+  safeArea: ToySafeArea;
+  changedFields?: string[];
+}
+
 interface RawToySDK {
+  isSupport?: (ability: string) => Promise<boolean>;
+  getContainerState?: () => Promise<ToyContainerState>;
+  onContainerChange?: (listener: (state: ToyContainerState) => void) => (() => void) | void;
   getUserProfile?: () => Promise<any>;
   getCloudStorage?: (keys: string[]) => Promise<Record<string, string>>;
   setCloudStorage?: (kv: Record<string, string>) => Promise<any>;
@@ -47,7 +66,104 @@ function getSDK(): RawToySDK | null {
 
 export function isToyHost(): boolean {
   if (typeof window === 'undefined') return false;
-  return /(^|\.)bilibili\.com$/i.test(window.location.hostname) && Boolean(getSDK());
+  return /(^|\.)(bilibili|bilibilitoy)\.com$/i.test(window.location.hostname) && Boolean(getSDK());
+}
+
+function clampInsetPx(val: unknown): number {
+  const num = Number(val);
+  return Number.isFinite(num) && num > 0 ? Math.round(num) : 0;
+}
+
+export function applyToySafeArea(safeArea?: Partial<ToySafeArea> | null): void {
+  if (typeof document === 'undefined') return;
+  const root = document.documentElement;
+  root.style.setProperty('--toy-safe-top', `${clampInsetPx(safeArea?.top)}px`);
+  root.style.setProperty('--toy-safe-right', `${clampInsetPx(safeArea?.right)}px`);
+  root.style.setProperty('--toy-safe-bottom', `${clampInsetPx(safeArea?.bottom)}px`);
+  root.style.setProperty('--toy-safe-left', `${clampInsetPx(safeArea?.left)}px`);
+}
+
+function applyContainerState(state?: ToyContainerState | null): void {
+  if (!state) return;
+  applyToySafeArea(state.safeArea);
+  if (typeof document !== 'undefined') {
+    document.documentElement.dataset.toyImmersive = state.immersive ? 'true' : 'false';
+    document.documentElement.dataset.toyOrientation = state.orientation || 'portrait';
+  }
+}
+
+/**
+ * Integrates Bilibili Toy SDK Safe Area (App >= 9.17.0 detail page upgrade).
+ * Queries initial container state and subscribes to dynamic container/safe-area changes.
+ * Gracefully no-ops on web / non-BiliApp hosts where container APIs are unsupported.
+ */
+export function subscribeToySafeArea(onChange?: (state: ToyContainerState) => void): () => void {
+  if (typeof window === 'undefined') return () => {};
+
+  let disposed = false;
+  let unsubscribe: (() => void) | null = null;
+  let started = false;
+
+  const setup = async () => {
+    if (disposed || started) return;
+    const sdk = getSDK();
+    if (!sdk) return;
+    started = true;
+
+    const handleState = (state: ToyContainerState) => {
+      if (disposed) return;
+      applyContainerState(state);
+      onChange?.(state);
+    };
+
+    try {
+      const canGet = sdk.getContainerState
+        ? (sdk.isSupport ? await sdk.isSupport('getContainerState').catch(() => false) : true)
+        : false;
+      if (canGet && !disposed) {
+        const initial = await sdk.getContainerState!();
+        handleState(initial);
+      }
+    } catch {
+      // Unsupported on web / older BiliApp versions — fallback to CSS env(safe-area-inset-*)
+    }
+
+    try {
+      const canWatch = sdk.onContainerChange
+        ? (sdk.isSupport ? await sdk.isSupport('onContainerChange').catch(() => false) : true)
+        : false;
+      if (canWatch && !disposed) {
+        const unsub = sdk.onContainerChange!(handleState);
+        if (typeof unsub === 'function') {
+          if (disposed) unsub();
+          else unsubscribe = unsub;
+        }
+      }
+    } catch {
+      // onContainerChange throws synchronously on non-App web hosts; ignore gracefully
+    }
+  };
+
+  if (getSDK()) {
+    void setup();
+  } else {
+    const onLoad = () => {
+      void setup();
+    };
+    window.addEventListener('load', onLoad, { once: true });
+    return () => {
+      disposed = true;
+      window.removeEventListener('load', onLoad);
+      unsubscribe?.();
+      unsubscribe = null;
+    };
+  }
+
+  return () => {
+    disposed = true;
+    unsubscribe?.();
+    unsubscribe = null;
+  };
 }
 
 function isRateLimitError(err: any): boolean {
