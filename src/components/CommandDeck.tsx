@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { BattleViewState, parseCondition } from '../engine/battleState';
 import {
   getEffectiveness,
@@ -10,6 +10,7 @@ import {
 } from '../engine/psBridge';
 import { ArenaMode } from '../engine/battleController';
 import { TooltipTarget } from './PokemonTooltip';
+import { MoveTooltip, MoveTooltipTarget } from './MoveTooltip';
 
 interface CommandDeckProps {
   mode: ArenaMode;
@@ -74,6 +75,50 @@ export const CommandDeck: React.FC<CommandDeckProps> = ({
     mega: boolean;
     targetType: string;
   } | null>(null);
+  const moveTooltipId = useId();
+  const [hoveredMove, setHoveredMove] = useState<MoveTooltipTarget | null>(null);
+  const hideMoveTipTimer = useRef<number | null>(null);
+
+  const clearHideMoveTipTimer = useCallback(() => {
+    if (hideMoveTipTimer.current !== null) {
+      window.clearTimeout(hideMoveTipTimer.current);
+      hideMoveTipTimer.current = null;
+    }
+  }, []);
+
+  const dismissMoveTooltip = useCallback(() => {
+    clearHideMoveTipTimer();
+    setHoveredMove(null);
+  }, [clearHideMoveTipTimer]);
+
+  const scheduleHideMoveTooltip = useCallback(() => {
+    clearHideMoveTipTimer();
+    hideMoveTipTimer.current = window.setTimeout(() => {
+      setHoveredMove(null);
+      hideMoveTipTimer.current = null;
+    }, 90);
+  }, [clearHideMoveTipTimer]);
+
+  const openMoveTooltip = useCallback(
+    (moveEntry: any, moveIdx: number, el: HTMLElement) => {
+      clearHideMoveTipTimer();
+      onInspectPokemon(null);
+      const rect = el.getBoundingClientRect();
+      setHoveredMove({
+        moveEntry,
+        slotIndex,
+        moveIdx,
+        anchorX: rect.left + rect.width / 2,
+        anchorTop: rect.top,
+        anchorBottom: rect.bottom,
+      });
+    },
+    [clearHideMoveTipTimer, onInspectPokemon, slotIndex]
+  );
+
+  useEffect(() => {
+    return () => clearHideMoveTipTimer();
+  }, [clearHideMoveTipTimer]);
 
   const computeInitialSlotState = (r: any): { slotIdx: number; autoCmds: string[] } => {
     if (r && r.active && !r.forceSwitch && !r.teamPreview) {
@@ -111,6 +156,7 @@ export const CommandDeck: React.FC<CommandDeckProps> = ({
     setUsedMegaThisTurn(false);
     setMegaToggle(false);
     setPendingTargetMove(null);
+    dismissMoveTooltip();
   };
 
   useEffect(() => {
@@ -300,6 +346,7 @@ export const CommandDeck: React.FC<CommandDeckProps> = ({
                 className={`preview-card ${orderIdx >= 0 ? 'selected' : ''}`}
                 onClick={() => toggleSlot(slotNum)}
                 onMouseEnter={e => {
+                  dismissMoveTooltip();
                   const rect = e.currentTarget.getBoundingClientRect();
                   onInspectPokemon({
                     side: 'p1',
@@ -426,6 +473,7 @@ export const CommandDeck: React.FC<CommandDeckProps> = ({
                   pushSlotCommand(`switch ${slotNum}`, slotNum);
                 }}
                 onMouseEnter={e => {
+                  dismissMoveTooltip();
                   const rect = e.currentTarget.getBoundingClientRect();
                   onInspectPokemon({
                     side: 'p1',
@@ -471,6 +519,7 @@ export const CommandDeck: React.FC<CommandDeckProps> = ({
   const primaryFoe = foeActives[0];
 
   const handleMoveClick = (m: any, mIdx: number) => {
+    dismissMoveTooltip();
     const moveNum = mIdx + 1;
     const info = getMoveInfo(m.id || m.move);
     // Respect request-level target override first (e.g. recharge / 2-turn moves like Dig/Fly/Phantom Force/Solar Beam)
@@ -630,33 +679,42 @@ export const CommandDeck: React.FC<CommandDeckProps> = ({
                         ? `${eff}x`
                         : null;
 
+              const isTipActive = hoveredMove?.moveIdx === mIdx && hoveredMove?.slotIndex === slotIndex;
               return (
-                <button
+                <div
                   key={`${m.id}-${mIdx}`}
-                  type="button"
-                  className={`type-${info.type}`}
-                  disabled={Boolean(m.disabled)}
-                  onClick={() => handleMoveClick(m, mIdx)}
-                  title={`${info.zhName} (${info.zhType} ${info.zhCategory} 威力${info.basePower || '-'}) ${info.shortDesc}`}
+                  className="ps-move-slot"
+                  onMouseEnter={e => openMoveTooltip(m, mIdx, e.currentTarget)}
+                  onMouseLeave={scheduleHideMoveTooltip}
                 >
-                  <span className="ps-move-title">
-                    {info.zhName}
-                    {effLabel && (
-                      <em className={`ps-eff ${eff! >= 2 ? 'super' : eff === 0 ? 'zero' : 'res'}`}>
-                        {effLabel}
-                      </em>
-                    )}
-                  </span>
-                  <div className="ps-move-meta">
-                    <small className="type">
-                      {info.zhType} {info.zhCategory}
-                      {info.basePower ? ` ${info.basePower}` : ''}
-                    </small>
-                    <small className="pp">
-                      {m.pp ?? '-'}/{m.maxpp ?? '-'}
-                    </small>
-                  </div>
-                </button>
+                  <button
+                    type="button"
+                    className={`type-${info.type}`}
+                    disabled={Boolean(m.disabled)}
+                    aria-describedby={isTipActive ? moveTooltipId : undefined}
+                    onClick={() => handleMoveClick(m, mIdx)}
+                    onFocus={e => openMoveTooltip(m, mIdx, e.currentTarget)}
+                    onBlur={scheduleHideMoveTooltip}
+                  >
+                    <span className="ps-move-title">
+                      {info.zhName}
+                      {effLabel && (
+                        <em className={`ps-eff ${eff! >= 2 ? 'super' : eff === 0 ? 'zero' : 'res'}`}>
+                          {effLabel}
+                        </em>
+                      )}
+                    </span>
+                    <div className="ps-move-meta">
+                      <small className="type">
+                        {info.zhType} {info.zhCategory}
+                        {info.basePower ? ` ${info.basePower}` : ''}
+                      </small>
+                      <small className="pp">
+                        {m.pp ?? '-'}/{m.maxpp ?? '-'}
+                      </small>
+                    </div>
+                  </button>
+                </div>
               );
             })}
           </div>
@@ -694,6 +752,7 @@ export const CommandDeck: React.FC<CommandDeckProps> = ({
                   pushSlotCommand(`switch ${slotNum}`, slotNum);
                 }}
                 onMouseEnter={e => {
+                  dismissMoveTooltip();
                   const rect = e.currentTarget.getBoundingClientRect();
                   onInspectPokemon({
                     side: 'p1',
@@ -715,6 +774,14 @@ export const CommandDeck: React.FC<CommandDeckProps> = ({
           })}
         </div>
       </div>
+      <MoveTooltip
+        id={moveTooltipId}
+        target={pendingTargetMove ? null : hoveredMove}
+        state={state}
+        onMouseEnter={clearHideMoveTipTimer}
+        onMouseLeave={scheduleHideMoveTooltip}
+        onDismiss={dismissMoveTooltip}
+      />
     </div>
   );
 };

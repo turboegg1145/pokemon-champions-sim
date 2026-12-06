@@ -7,6 +7,7 @@ import { AbilitiesText as ZhAbilities } from '../vendor/ps/data/text/zh-cn/abili
 import { ItemsText as ZhItems } from '../vendor/ps/data/text/zh-cn/items';
 import { DefaultText as ZhDefault } from '../vendor/ps/data/text/zh-cn/default';
 import spriteManifest from '../data/champions-sprites.json';
+import { MOVE_DESC_ZH } from '../data/moveDescZh';
 
 export { Dex, BattleStream, getPlayerStreams, Teams, toID };
 
@@ -286,6 +287,20 @@ export function getZhAbility(abilityOrId: string): string {
   return ab?.name || abilityOrId;
 }
 
+let zhToAbilityIdMap: Map<string, string> | null = null;
+export function resolveAbilityId(abilityNameOrId: string): string {
+  if (!abilityNameOrId) return '';
+  const ascii = toID(abilityNameOrId);
+  if (ascii) return ascii;
+  if (!zhToAbilityIdMap) {
+    zhToAbilityIdMap = new Map();
+    for (const [id, entry] of Object.entries(ZhAbilities as Record<string, { name?: string | null }>)) {
+      if (entry?.name) zhToAbilityIdMap.set(entry.name.trim(), id);
+    }
+  }
+  return zhToAbilityIdMap.get(abilityNameOrId.trim()) || '';
+}
+
 export function getZhItem(itemOrId: string): string {
   if (!itemOrId) return '';
   const id = toID(itemOrId);
@@ -293,6 +308,20 @@ export function getZhItem(itemOrId: string): string {
   if (direct) return direct;
   const it = getChampionsDex().items.get(id);
   return it?.name || itemOrId;
+}
+
+let zhToItemIdMap: Map<string, string> | null = null;
+export function resolveItemId(itemNameOrId: string): string {
+  if (!itemNameOrId) return '';
+  const ascii = toID(itemNameOrId);
+  if (ascii) return ascii;
+  if (!zhToItemIdMap) {
+    zhToItemIdMap = new Map();
+    for (const [id, entry] of Object.entries(ZhItems as Record<string, { name?: string | null }>)) {
+      if (entry?.name) zhToItemIdMap.set(entry.name.trim(), id);
+    }
+  }
+  return zhToItemIdMap.get(itemNameOrId.trim()) || '';
 }
 
 export function getZhType(typeName: string): string {
@@ -303,11 +332,14 @@ export function getMoveInfo(moveOrId: string) {
   const dex = getChampionsDex();
   const mv = dex.moves.get(moveOrId);
   const id = toID(moveOrId);
-  const zhDesc = (ZhMoves as Record<string, { shortDesc?: string | null }>)[id]?.shortDesc;
+  const zhDesc =
+    (ZhMoves as Record<string, { shortDesc?: string | null; desc?: string | null }>)[id]?.shortDesc ||
+    MOVE_DESC_ZH[id] ||
+    MOVE_DESC_ZH[mv.id];
   return {
-    id: mv.id,
-    name: mv.name,
-    zhName: getZhMove(mv.id || moveOrId),
+    id: mv.id || id,
+    name: mv.name || moveOrId,
+    zhName: id === 'recharge' ? '蓄力硬直' : getZhMove(mv.id || moveOrId),
     type: mv.type || 'Normal',
     zhType: getZhType(mv.type || 'Normal'),
     category: mv.category || 'Status',

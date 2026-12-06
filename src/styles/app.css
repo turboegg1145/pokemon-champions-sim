@@ -1404,6 +1404,11 @@ button {
   gap: 6px;
 }
 
+.ps-move-slot {
+  display: flex;
+  min-width: 0;
+}
+
 .movemenu button {
   position: relative;
   display: flex;
@@ -2456,6 +2461,165 @@ button {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* Official Pokémon Showdown Native Move Tooltip (popover="hint" top-layer + fixed fallback) */
+.ps-move-tooltip {
+  width: 316px;
+  max-width: calc(100vw - 16px);
+  max-height: calc(100vh - 16px);
+  overflow-y: auto;
+  z-index: 95;
+  inset: auto;
+  margin: 0;
+  pointer-events: auto;
+  opacity: 0;
+  transition: opacity 90ms ease-out;
+}
+
+.ps-move-tooltip.is-ready {
+  opacity: 1;
+}
+
+.ps-cat-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: 3px;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #ffffff;
+  line-height: 1.4;
+}
+
+.ps-type-chip.is-modified,
+.ps-cat-chip.is-modified {
+  box-shadow: 0 0 0 1.5px #1d4ed8;
+}
+
+.ps-mtt-disabled-tag {
+  font-size: 10px;
+  font-weight: 700;
+  color: #b91c1c;
+  background: #fee2e2;
+  border: 1px solid #fca5a5;
+  border-radius: 3px;
+  padding: 0 4px;
+}
+
+.ps-mtt-stats .ps-tt-row {
+  margin-bottom: 2px;
+}
+
+.ps-mtt-mod {
+  color: #1d4ed8;
+}
+
+.ps-mtt-desc-block p {
+  margin: 0;
+}
+
+.ps-mtt-priority {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #0369a1;
+  margin-bottom: 4px !important;
+}
+
+.ps-mtt-desc {
+  font-size: 12px;
+  color: #1e293b;
+  line-height: 1.5;
+}
+
+.ps-mtt-mech-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 6px;
+}
+
+.ps-mtt-mech-pill {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 3px;
+  background: #e6effa;
+  border: 1px solid #c2d6ee;
+  color: #1e3a5f;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.ps-mtt-target {
+  margin-top: 5px !important;
+  font-size: 11.5px;
+  color: #475569;
+  font-weight: 600;
+}
+
+.ps-mtt-tags {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ps-mtt-tag {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.4;
+  color: #334155;
+}
+
+.ps-mtt-tag-name {
+  font-weight: 700;
+  color: #1e293b;
+}
+
+.ps-mtt-tag small {
+  color: #64748b;
+  font-size: 10.5px;
+}
+
+.ps-mtt-effs {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ps-mtt-eff-row {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11.5px;
+  line-height: 1.4;
+}
+
+.ps-mtt-eff-row small {
+  color: #64748b;
+  font-size: 11px;
+}
+
+.ps-mtt-eff-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  font-weight: 800;
+}
+
+.ps-mtt-eff-row.tier-super2,
+.ps-mtt-eff-row.tier-super1 {
+  color: #15803d;
+}
+
+.ps-mtt-eff-row.tier-res1,
+.ps-mtt-eff-row.tier-res2 {
+  color: #b45309;
+}
+
+.ps-mtt-eff-row.tier-immune {
+  color: #b91c1c;
 }
 
 .ps-tt-mvpp {
