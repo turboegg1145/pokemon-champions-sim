@@ -27,7 +27,8 @@ export function buildSlotOptions(
   slotIdx: number,
   state: BattleViewState,
   sideId: SideId,
-  alreadySwitched: Set<number>
+  alreadySwitched: Set<number>,
+  allowMega = true
 ): EnumeratedOption[] {
   const options: EnumeratedOption[] = [];
   const foeSide = sideId === 'p1' ? state.p2 : state.p1;
@@ -35,7 +36,7 @@ export function buildSlotOptions(
   const isDoubles = state.isDoubles;
 
   if (activeReq && activeReq.moves) {
-    const canMega = Boolean(activeReq.canMegaEvo);
+    const canMega = allowMega && Boolean(activeReq.canMegaEvo);
     const activeFoeSlots = foeSide.active
       .map((m, i) => (m && !m.fainted ? { mon: m, loc: i + 1 } : null))
       .filter(Boolean) as { mon: NonNullable<typeof foeSide.active[number]>; loc: number }[];
@@ -314,6 +315,7 @@ export function chooseTacticalAction(
   // 3. Normal Active Turn (Singles or Doubles)
   const activeCount = req.active?.length || 1;
   const switchedSet = new Set<number>();
+  let usedMega = false;
   const cmds: string[] = [];
   const chosenLabels: string[] = [];
 
@@ -323,7 +325,7 @@ export function chooseTacticalAction(
       cmds.push('pass');
       continue;
     }
-    const opts = buildSlotOptions(req, slotIdx, state, sideId, switchedSet);
+    const opts = buildSlotOptions(req, slotIdx, state, sideId, switchedSet, !usedMega);
     let best = opts[0];
     let bestScore = -Infinity;
     for (const opt of opts) {
@@ -335,6 +337,9 @@ export function chooseTacticalAction(
     }
     if (best.command.startsWith('switch ')) {
       switchedSet.add(parseInt(best.command.split(' ')[1], 10));
+    }
+    if (/\bmega\b/.test(best.command)) {
+      usedMega = true;
     }
     cmds.push(best.command);
     chosenLabels.push(best.label);

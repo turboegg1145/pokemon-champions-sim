@@ -700,6 +700,7 @@ export class ChampionsBattleController {
   private async consumeSide(sideId: SideId) {
     if (!this.streams) return;
     const sideStream = sideId === 'p1' ? this.streams.p1 : this.streams.p2;
+    let errorRetries = 0;
     try {
       for await (const chunk of sideStream) {
         if (this.aborted) break;
@@ -709,15 +710,21 @@ export class ChampionsBattleController {
             if (!rawJson) continue;
             const req = JSON.parse(rawJson);
             if (req.wait) continue;
+            errorRetries = 0;
             await this.handleRequest(sideId, req);
           } else if (line.startsWith('|error|')) {
-            // If an invalid choice somehow happens, recover safely via tactical AI fallback
+            // If an invalid choice somehow happens, recover safely via tactical AI fallback (bounded to prevent infinite loops)
             const currentReq = sideId === 'p1' ? this.state.p1Request : this.state.p2Request;
-            if (currentReq && !this.state.ended) {
-              const recovery = chooseTacticalAction(currentReq, this.state, sideId, 'balanced');
-              if (recovery.command) {
-                void sideStream.write(recovery.command);
+            if (currentReq && !this.state.ended && errorRetries < 2) {
+              errorRetries += 1;
+              if (errorRetries === 1) {
+                const recovery = chooseTacticalAction(currentReq, this.state, sideId, 'balanced');
+                if (recovery.command) {
+                  void sideStream.write(recovery.command);
+                  continue;
+                }
               }
+              void sideStream.write('default');
             }
           }
         }

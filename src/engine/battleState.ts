@@ -549,6 +549,21 @@ export function applyProtocolChunk(prev: BattleViewState, chunk: string): Battle
         }
         break;
       }
+      case '-activate': {
+        const slotInfo = parseSlot(parts[1] || '');
+        const effectRaw = (parts[2] || '').trim();
+        if (!slotInfo || !effectRaw.startsWith('ability:')) break;
+        const sideState = slotInfo.side === 'p1' ? next.p1 : next.p2;
+        const mon = sideState.active[slotInfo.slot];
+        const abZh = getZhAbility(effectRaw.slice('ability:'.length).trim());
+        if (mon && abZh) {
+          mon.ability = abZh;
+          const r = sideState.roster.find(x => toID(x.species) === toID(mon.species));
+          if (r) r.ability = abZh;
+          pushLog('status', `[特性] ${mon.zhName} 触发了【${abZh}】`, slotInfo.side);
+        }
+        break;
+      }
       case '-weather': {
         const w = parts[1] || '';
         next.weather = w === 'none' ? null : WEATHER_ZH[w] || w;
