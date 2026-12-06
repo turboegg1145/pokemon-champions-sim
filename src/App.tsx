@@ -8,6 +8,16 @@ import {
 } from './engine/psBridge';
 import { BattleViewState, SideId, createInitialBattleState } from './engine/battleState';
 import { ArenaMode, ChampionsBattleController } from './engine/battleController';
+import { ChampionsReplayController, ReplayProgress } from './engine/replayController';
+import {
+  BattleReplay,
+  CLOUD_REPLAY_KEYS,
+  MAX_RECENT_REPLAYS,
+  buildCloudReplayPayload,
+  downloadReplayFile,
+  mergeRecentReplays,
+  parseCloudReplayPayload,
+} from './engine/replayStorage';
 import {
   LLMBrainConfig,
   LLM_PERSONAS,
@@ -19,6 +29,8 @@ import { SavedCustomTeam, builderMonsToSets } from './engine/teamBuilderData';
 import { RENTAL_TEAMS } from './data/rentalTeams';
 import { BattleStage, BattleStageHandle } from './components/BattleStage';
 import { CommandDeck } from './components/CommandDeck';
+import { ReplayControls } from './components/ReplayControls';
+import { ReplayModal } from './components/ReplayModal';
 import { PokemonTooltip, TooltipTarget } from './components/PokemonTooltip';
 import { TeamBuilder } from './components/TeamBuilder';
 import { LLMSettingsModal } from './components/LLMSettingsModal';
@@ -61,7 +73,7 @@ function formatBrainLabel(brain: LLMBrainConfig, style: TacticalStyle, fallbackP
 }
 
 export const App: React.FC = () => {
-  const [screen, setScreen] = useState<'lobby' | 'battle' | 'teambuilder'>('lobby');
+  const [screen, setScreen] = useState<'lobby' | 'battle' | 'replay' | 'teambuilder'>('lobby');
   const [mode, setMode] = useState<ArenaMode>('pve');
   const [formatId, setFormatId] = useState<ChampionsFormatId>('gen9championsrandombattle');
   const [p1TeamId, setP1TeamId] = useState<string>(RENTAL_TEAMS[0].id);
@@ -94,8 +106,30 @@ export const App: React.FC = () => {
   const [rankFromCloud, setRankFromCloud] = useState(false);
   const [rankError, setRankError] = useState<string | undefined>();
 
+  // Replay archive (recent 3 synced with cloud + local permanent download/import)
+  const [recentReplays, setRecentReplays] = useState<BattleReplay[]>(() =>
+    mergeRecentReplays(readLocalJSON<BattleReplay[]>('recentReplays', []), [])
+  );
+  const recentReplaysRef = useRef<BattleReplay[]>(recentReplays);
+  recentReplaysRef.current = recentReplays;
+  const [replayModalOpen, setReplayModalOpen] = useState(false);
+  const [replayCloudSynced, setReplayCloudSynced] = useState(false);
+  const [replayCloudLoading, setReplayCloudLoading] = useState(false);
+  const [replayCloudMessage, setReplayCloudMessage] = useState<string | undefined>();
+  const [activeReplay, setActiveReplay] = useState<BattleReplay | null>(null);
+  const [lastFinishedReplay, setLastFinishedReplay] = useState<BattleReplay | null>(null);
+  const [replaySaveNote, setReplaySaveNote] = useState<string>('');
+  const [replayProgress, setReplayProgress] = useState<ReplayProgress>({
+    currentTurn: 0,
+    totalTurns: 0,
+    playing: false,
+    ended: false,
+    speed: 1,
+  });
+
   // Battle runtime state
   const controllerRef = useRef<ChampionsBattleController | null>(null);
+  const replayControllerRef = useRef<ChampionsReplayController | null>(null);
   const battleStageRef = useRef<BattleStageHandle | null>(null);
   const settledBattleRef = useRef<boolean>(false);
   const logEndRef = useRef<HTMLDivElement | null>(null);
@@ -121,8 +155,9 @@ export const App: React.FC = () => {
       const prof = await fetchUserProfile();
       setProfile(prof);
 
-      const cloud = await loadCloudKeys(['stats', 'llm_cfg']);
+      const cloud = await loadCloudKeys(['stats', 'llm_cfg', ...CLOUD_REPLAY_KEYS]);
       if (cloud.fromCloud) {
+        setReplayCloudSynced(true);
         if (cloud.data.stats) {
           try {
             const cStats = JSON.parse(cloud.data.stats) as SavedStats;
@@ -146,12 +181,21 @@ export const App: React.FC = () => {
             // ignore
           }
         }
+        const cloudReplays = parseCloudReplayPayload(cloud.data);
+        if (cloudReplays.length > 0) {
+          setRecentReplays(prev => {
+            const merged = mergeRecentReplays(prev, cloudReplays);
+            writeLocalJSON('recentReplays', merged);
+            return merged;
+          });
+        }
       }
     })();
 
     return () => {
       stopSafeArea();
       controllerRef.current?.destroy();
+      replayControllerRef.current?.destroy();
     };
   }, []);
 
@@ -168,23 +212,41 @@ export const App: React.FC = () => {
   useEffect(() => {
     writeLocalJSON('instantMode', instantMode);
     controllerRef.current?.setInstantMode(instantMode);
+    replayControllerRef.current?.setInstantMode(instantMode);
   }, [instantMode]);
 
-  // Keyboard shortcut: press Space while battle animation is playing to skip turn (Showdown style)
+  // Keyboard shortcuts: Space skips turn in battle; Space/ArrowLeft/ArrowRight control replay
   useEffect(() => {
-    if (screen !== 'battle') return;
+    if (screen !== 'battle' && screen !== 'replay') return;
+    if (replayModalOpen || llmModalOpen || rankModalOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.code !== 'Space' && e.key !== ' ') return;
       const tag = (e.target as HTMLElement | null)?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-      if (isPlayingVfx) {
-        e.preventDefault();
-        controllerRef.current?.skipPlayback();
+
+      if (screen === 'battle') {
+        if ((e.code === 'Space' || e.key === ' ') && isPlayingVfx) {
+          e.preventDefault();
+          controllerRef.current?.skipPlayback();
+        }
+        return;
+      }
+
+      if (screen === 'replay') {
+        if (e.code === 'Space' || e.key === ' ') {
+          e.preventDefault();
+          replayControllerRef.current?.togglePlay();
+        } else if (e.key === 'ArrowLeft') {
+          e.preventDefault();
+          replayControllerRef.current?.prevTurn();
+        } else if (e.key === 'ArrowRight') {
+          e.preventDefault();
+          replayControllerRef.current?.nextTurn();
+        }
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [screen, isPlayingVfx]);
+  }, [screen, isPlayingVfx, replayModalOpen, llmModalOpen, rankModalOpen]);
 
   // Auto-scroll battle log
   useEffect(() => {
@@ -196,31 +258,54 @@ export const App: React.FC = () => {
     setCoachHint('');
   }, [battleState.turn, battleState.p1Request]);
 
-  // Settle PvE win streak & upload to Toy SDK once per battle end
+  // Settle PvE win streak & auto-save recent 3 replays to local + Toy cloud once per battle end
   useEffect(() => {
-    if (!battleState.ended || settledBattleRef.current) return;
+    if (screen !== 'battle' || !battleState.ended || settledBattleRef.current) return;
     settledBattleRef.current = true;
+
+    const capturedReplay = controllerRef.current?.exportReplay() || null;
+    const cloudPatch: Record<string, string> = {};
+
+    if (capturedReplay) {
+      const nextReplays = mergeRecentReplays([capturedReplay], recentReplaysRef.current);
+      recentReplaysRef.current = nextReplays;
+      setRecentReplays(nextReplays);
+      setLastFinishedReplay(capturedReplay);
+      writeLocalJSON('recentReplays', nextReplays);
+      Object.assign(cloudPatch, buildCloudReplayPayload(nextReplays));
+    }
 
     if (mode === 'pve') {
       const won = battleState.winner === battleState.p1.name;
-      setStats(prev => {
-        const nextStreak = won ? prev.streak + 1 : 0;
-        const next: SavedStats = {
-          streak: nextStreak,
-          bestStreak: Math.max(prev.bestStreak, nextStreak),
-          wins: prev.wins + (won ? 1 : 0),
-          games: prev.games + 1,
-        };
-        writeLocalJSON('stats', next);
-        // Single event-driven cloud save + leaderboard submission on settlement
-        void saveCloudKeys({ stats: JSON.stringify(next) });
-        if (won && next.bestStreak > 0) {
-          void submitWinStreak(next.bestStreak, 1);
+      const nextStreak = won ? stats.streak + 1 : 0;
+      const nextStats: SavedStats = {
+        streak: nextStreak,
+        bestStreak: Math.max(stats.bestStreak, nextStreak),
+        wins: stats.wins + (won ? 1 : 0),
+        games: stats.games + 1,
+      };
+      setStats(nextStats);
+      writeLocalJSON('stats', nextStats);
+      cloudPatch.stats = JSON.stringify(nextStats);
+      if (won && nextStats.bestStreak > 0) {
+        void submitWinStreak(nextStats.bestStreak, 1);
+      }
+    }
+
+    if (Object.keys(cloudPatch).length > 0) {
+      // Single batched event-driven cloud save on battle settlement (Toy Checklist §7)
+      void saveCloudKeys(cloudPatch).then(res => {
+        if (capturedReplay) {
+          if (res.ok) {
+            setReplayCloudSynced(true);
+            setReplaySaveNote(`已自动保存至近 ${MAX_RECENT_REPLAYS} 场云端回放`);
+          } else {
+            setReplaySaveNote(`已自动保存至近 ${MAX_RECENT_REPLAYS} 场本地回放`);
+          }
         }
-        return next;
       });
     }
-  }, [battleState.ended, battleState.winner, battleState.p1.name, mode]);
+  }, [screen, battleState.ended, battleState.winner, battleState.p1.name, mode]);
 
   const currentFormat = FORMAT_OPTIONS.find(f => f.id === formatId) || FORMAT_OPTIONS[0];
 
@@ -234,11 +319,94 @@ export const App: React.FC = () => {
   const handleOpenTeamBuilder = () => {
     controllerRef.current?.destroy();
     controllerRef.current = null;
+    replayControllerRef.current?.destroy();
+    replayControllerRef.current = null;
     battleStageRef.current?.skipAll();
+    setActiveReplay(null);
     setTooltipTarget(null);
     setIsPlayingVfx(false);
     setThinkingSide(null);
     setScreen('teambuilder');
+  };
+
+  const startReplay = (replay: BattleReplay) => {
+    controllerRef.current?.destroy();
+    controllerRef.current = null;
+    replayControllerRef.current?.destroy();
+    replayControllerRef.current = null;
+    battleStageRef.current?.skipAll();
+    setTooltipTarget(null);
+    setPaused(false);
+    setIsPlayingVfx(false);
+    setThinkingSide(null);
+    setThinkingLabel('');
+    setCoachHint('');
+    setReplayModalOpen(false);
+    setActiveReplay(replay);
+
+    const replayCtrl = new ChampionsReplayController(
+      replay,
+      nextState => setBattleState(nextState),
+      prog => setReplayProgress(prog),
+      async ev => {
+        await battleStageRef.current?.handleVfxEvent(ev);
+      },
+      playing => setIsPlayingVfx(playing)
+    );
+    replayCtrl.setInstantMode(instantMode);
+    replayControllerRef.current = replayCtrl;
+    setBattleState(createInitialBattleState(replay.isDoubles, replay.p1Name, replay.p2Name));
+    setReplayProgress({
+      currentTurn: 0,
+      totalTurns: replayCtrl.getTotalTurns(),
+      playing: true,
+      ended: false,
+      speed: 1,
+    });
+    setScreen('replay');
+
+    // Start after BattleStage mounts so opening switch-in VFX renders cleanly
+    requestAnimationFrame(() => {
+      if (replayControllerRef.current !== replayCtrl) return;
+      battleStageRef.current?.setAcceleration(1.15);
+      replayCtrl.start(true);
+    });
+  };
+
+  const handleDeleteReplay = (id: string) => {
+    const next = recentReplaysRef.current.filter(r => r.id !== id);
+    recentReplaysRef.current = next;
+    setRecentReplays(next);
+    writeLocalJSON('recentReplays', next);
+    if (lastFinishedReplay?.id === id) setLastFinishedReplay(null);
+    void saveCloudKeys(buildCloudReplayPayload(next)).then(res => {
+      if (res.ok) setReplayCloudSynced(true);
+    });
+  };
+
+  const handleRefreshCloudReplays = async () => {
+    setReplayCloudLoading(true);
+    setReplayCloudMessage(undefined);
+    const cloud = await loadCloudKeys(CLOUD_REPLAY_KEYS);
+    if (cloud.fromCloud) {
+      setReplayCloudSynced(true);
+      const cloudList = parseCloudReplayPayload(cloud.data);
+      const merged = mergeRecentReplays(recentReplaysRef.current, cloudList);
+      recentReplaysRef.current = merged;
+      setRecentReplays(merged);
+      writeLocalJSON('recentReplays', merged);
+      setReplayCloudMessage(
+        cloudList.length > 0 ? `已从 B 站云存档同步 ${cloudList.length} 场回放` : '云端暂无历史回放记录'
+      );
+    } else {
+      setReplayCloudMessage(cloud.error || '当前处于本地/预览环境，已显示本地缓存回放');
+    }
+    setReplayCloudLoading(false);
+  };
+
+  const handleChangeReplaySpeed = (speed: number) => {
+    replayControllerRef.current?.setSpeed(speed);
+    battleStageRef.current?.setAcceleration(Math.max(0.75, Math.min(2.6, speed * 1.1)));
   };
 
   const startBattle = (overrideMode?: ArenaMode) => {
@@ -258,8 +426,13 @@ export const App: React.FC = () => {
     const p2PackedTeam = customP2 ? Teams.pack(builderMonsToSets(customP2.mons) as any) : undefined;
 
     controllerRef.current?.destroy();
+    replayControllerRef.current?.destroy();
+    replayControllerRef.current = null;
     battleStageRef.current?.skipAll();
     settledBattleRef.current = false;
+    setActiveReplay(null);
+    setLastFinishedReplay(null);
+    setReplaySaveNote('');
     setPaused(false);
     setIsPlayingVfx(false);
     setCoachHint('');
@@ -311,7 +484,10 @@ export const App: React.FC = () => {
   const handleBackToLobby = () => {
     controllerRef.current?.destroy();
     controllerRef.current = null;
+    replayControllerRef.current?.destroy();
+    replayControllerRef.current = null;
     battleStageRef.current?.skipAll();
+    setActiveReplay(null);
     setIsPlayingVfx(false);
     setThinkingSide(null);
     setScreen('lobby');
@@ -405,6 +581,13 @@ export const App: React.FC = () => {
           </button>
           <button
             type="button"
+            className={`btn btn-nav ${screen === 'replay' ? 'btn-llm-active' : ''}`}
+            onClick={() => setReplayModalOpen(true)}
+          >
+            回放 ({recentReplays.length}/{MAX_RECENT_REPLAYS})
+          </button>
+          <button
+            type="button"
             className={`btn btn-nav ${anyLLMEnabled ? 'btn-llm-active' : ''}`}
             onClick={() => setLlmModalOpen(true)}
           >
@@ -413,7 +596,7 @@ export const App: React.FC = () => {
           <button type="button" className="btn btn-nav" onClick={handleOpenRank}>
             连胜榜 ({stats.bestStreak})
           </button>
-          {screen === 'battle' && (
+          {(screen === 'battle' || screen === 'replay') && (
             <button type="button" className="btn btn-nav" onClick={handleBackToLobby}>
               返回大厅
             </button>
@@ -622,38 +805,73 @@ export const App: React.FC = () => {
               p2Label={battleState.p2.name}
               isPlayingVfx={isPlayingVfx}
               instantMode={instantMode}
-              onSkipTurn={handleSkipTurn}
+              onSkipTurn={
+                screen === 'replay'
+                  ? () => replayControllerRef.current?.skipCurrentTurn()
+                  : handleSkipTurn
+              }
               onToggleInstantMode={handleToggleInstantMode}
               onInspectPokemon={setTooltipTarget}
             />
 
-            <CommandDeck
-              mode={mode}
-              state={battleState}
-              paused={paused}
-              speedDelay={speedDelay}
-              coachLoading={coachLoading}
-              coachHint={coachHint}
-              coachEnabled={true}
-              onSubmitChoice={cmd => {
-                setTooltipTarget(null);
-                controllerRef.current?.submitPlayerChoice(cmd);
-              }}
-              onTogglePause={handleTogglePause}
-              onChangeSpeed={handleChangeSpeed}
-              onAskCoach={handleAskCoach}
-              onRestart={() => {
-                setTooltipTarget(null);
-                startBattle(mode);
-              }}
-              onBackToLobby={() => {
-                setTooltipTarget(null);
-                handleBackToLobby();
-              }}
-              onOpenLLMSettings={() => setLlmModalOpen(true)}
-              onForfeit={() => controllerRef.current?.forfeit()}
-              onInspectPokemon={setTooltipTarget}
-            />
+            {screen === 'replay' && activeReplay ? (
+              <ReplayControls
+                replay={activeReplay}
+                progress={replayProgress}
+                onTogglePlay={() => replayControllerRef.current?.togglePlay()}
+                onRestart={() => replayControllerRef.current?.restart()}
+                onPrevTurn={() => replayControllerRef.current?.prevTurn()}
+                onNextTurn={() => replayControllerRef.current?.nextTurn()}
+                onSeekTurn={turn => replayControllerRef.current?.seekToTurn(turn)}
+                onSeekEnd={() => replayControllerRef.current?.seekToEnd()}
+                onChangeSpeed={handleChangeReplaySpeed}
+                onOpenLibrary={() => setReplayModalOpen(true)}
+                onBackToLobby={() => {
+                  setTooltipTarget(null);
+                  handleBackToLobby();
+                }}
+              />
+            ) : (
+              <CommandDeck
+                mode={mode}
+                state={battleState}
+                paused={paused}
+                speedDelay={speedDelay}
+                coachLoading={coachLoading}
+                coachHint={coachHint}
+                coachEnabled={true}
+                onSubmitChoice={cmd => {
+                  setTooltipTarget(null);
+                  controllerRef.current?.submitPlayerChoice(cmd);
+                }}
+                onTogglePause={handleTogglePause}
+                onChangeSpeed={handleChangeSpeed}
+                onAskCoach={handleAskCoach}
+                onRestart={() => {
+                  setTooltipTarget(null);
+                  startBattle(mode);
+                }}
+                onBackToLobby={() => {
+                  setTooltipTarget(null);
+                  handleBackToLobby();
+                }}
+                onOpenLLMSettings={() => setLlmModalOpen(true)}
+                onForfeit={() => controllerRef.current?.forfeit()}
+                onInspectPokemon={setTooltipTarget}
+                replaySaveNote={replaySaveNote}
+                onWatchReplay={lastFinishedReplay ? () => startReplay(lastFinishedReplay) : undefined}
+                onDownloadReplay={
+                  lastFinishedReplay
+                    ? () => {
+                        const ok = downloadReplayFile(lastFinishedReplay);
+                        if (!ok) {
+                          setReplaySaveNote('当前环境限制直接下载，请在「回放」中复制数据');
+                        }
+                      }
+                    : undefined
+                }
+              />
+            )}
 
             <PokemonTooltip
               target={tooltipTarget}
@@ -673,8 +891,8 @@ export const App: React.FC = () => {
 
           <aside className={`battle-log-panel ${showLogMobile ? 'mobile-open' : ''}`} aria-label="实时战报">
             <div className="log-header">
-              <strong>实时战报</strong>
-              <span>{currentFormat.shortName}</span>
+              <strong>{screen === 'replay' ? '回放战报' : '实时战报'}</strong>
+              <span>{screen === 'replay' && activeReplay ? activeReplay.formatName : currentFormat.shortName}</span>
             </div>
             <div className="log-scroll">
               {battleState.logs.map(entry => (
@@ -717,6 +935,18 @@ export const App: React.FC = () => {
         error={rankError}
         onRefresh={handleRefreshRank}
         onClose={() => setRankModalOpen(false)}
+      />
+
+      <ReplayModal
+        open={replayModalOpen}
+        replays={recentReplays}
+        cloudSynced={replayCloudSynced}
+        cloudLoading={replayCloudLoading}
+        cloudMessage={replayCloudMessage}
+        onPlayReplay={startReplay}
+        onDeleteReplay={handleDeleteReplay}
+        onRefreshCloud={() => void handleRefreshCloudReplays()}
+        onClose={() => setReplayModalOpen(false)}
       />
     </div>
   );

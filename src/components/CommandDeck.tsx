@@ -28,6 +28,9 @@ interface CommandDeckProps {
   onOpenLLMSettings: () => void;
   onForfeit: () => void;
   onInspectPokemon: (target: TooltipTarget | null) => void;
+  replaySaveNote?: string;
+  onWatchReplay?: () => void;
+  onDownloadReplay?: () => void;
 }
 
 function getMiniHpColor(pct: number): string {
@@ -53,6 +56,9 @@ export const CommandDeck: React.FC<CommandDeckProps> = ({
   onOpenLLMSettings,
   onForfeit,
   onInspectPokemon,
+  replaySaveNote,
+  onWatchReplay,
+  onDownloadReplay,
 }) => {
   const req = state.p1Request;
 
@@ -124,12 +130,24 @@ export const CommandDeck: React.FC<CommandDeckProps> = ({
                   : '遗憾落败'
               : `对局结束：${state.winner} 获胜`}
           </div>
-          <p className="ended-sub">总回合数：{state.turn} 回合</p>
+          <p className="ended-sub">
+            总回合数：{state.turn} 回合{replaySaveNote ? ` · ${replaySaveNote}` : ''}
+          </p>
         </div>
         <div className="ended-actions">
           <button type="button" className="btn btn-ps-primary" onClick={onRestart}>
             再来一局
           </button>
+          {onWatchReplay && (
+            <button type="button" className="btn" onClick={onWatchReplay}>
+              观看回放
+            </button>
+          )}
+          {onDownloadReplay && (
+            <button type="button" className="btn btn-gold" onClick={onDownloadReplay}>
+              下载回放 (.json)
+            </button>
+          )}
           <button type="button" className="btn" onClick={onBackToLobby}>
             返回大厅
           </button>

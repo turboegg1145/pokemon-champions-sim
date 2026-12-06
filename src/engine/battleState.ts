@@ -221,6 +221,13 @@ export function applyProtocolChunk(prev: BattleViewState, chunk: string): Battle
     const cmd = parts[0];
 
     switch (cmd) {
+      case 'player': {
+        const side = parts[1] as SideId;
+        const name = (parts[2] || '').trim();
+        if (side === 'p1' && name) next.p1.name = name;
+        if (side === 'p2' && name) next.p2.name = name;
+        break;
+      }
       case 'gametype': {
         next.isDoubles = parts[1] === 'doubles';
         if (next.isDoubles && next.p1.active.length < 2) {

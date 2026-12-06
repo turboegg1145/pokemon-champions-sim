@@ -2,21 +2,19 @@ import {
   BattleStream,
   ChampionsFormatId,
   FORMAT_OPTIONS,
-  STAT_ZH,
-  STATUS_ZH,
   Teams,
   generateRandomChampionsTeam,
   getChampionsDex,
-  getMoveInfo,
   getPlayerStreams,
   packPasteTeam,
-  toID,
 } from './psBridge';
 import { BattleViewState, SideId, ThoughtBubble, applyProtocolChunk, createInitialBattleState } from './battleState';
 import { LLMBrainConfig, chooseLLMAction } from './llmAI';
 import { TacticalStyle, chooseTacticalAction } from './tacticalAI';
 import { RENTAL_TEAMS } from '../data/rentalTeams';
-import { SlotRef, VfxEvent } from './vfxTypes';
+import { VfxEvent } from './vfxTypes';
+import { ProtocolBeat, executeProtocolBeat, splitChunkIntoBeats } from './protocolBeats';
+import { BattleReplay, REPLAY_FILE_FORMAT, ReplayThought, compactProtocol } from './replayStorage';
 
 export type ArenaMode = 'pve' | 'ai-arena';
 
@@ -42,151 +40,6 @@ function getRequestKind(req: any): RequestKind {
   if (req?.teamPreview) return 'preview';
   if (req?.forceSwitch) return 'forceSwitch';
   return 'active';
-}
-
-function parseIdentSlot(ident?: string): SlotRef | null {
-  if (!ident) return null;
-  const m = ident.match(/^(p[12])([ab])?:/);
-  if (!m) return null;
-  return { side: m[1] as SideId, slot: m[2] === 'b' ? 1 : 0 };
-}
-
-interface ProtocolBeat {
-  lines: string[];
-  instant: boolean;
-}
-
-const INSTANT_CMDS = new Set([
-  '',
-  'player',
-  'teamsize',
-  'gametype',
-  'gen',
-  'tier',
-  'rule',
-  'clearpoke',
-  'poke',
-  'teampreview',
-  'start',
-  't:',
-  'upkeep',
-  'inactive',
-  'c',
-  'raw',
-  'html',
-  'split',
-  'showteam',
-  '-hint',
-  '-message',
-  '-prepare',
-  '-anim',
-  '-activate',
-  '-item',
-  '-enditem',
-  '-singleturn',
-  '-singlemove',
-  '-start',
-  '-end',
-  '-hitcount',
-  '-mustrecharge',
-  '-terastallize',
-]);
-
-const MODIFIER_CMDS = new Set(['-supereffective', '-resisted', '-crit', '-immune', '-miss', '-fail']);
-
-/**
- * Split a raw Showdown BattleStream chunk into ordered cinematic beats so each move,
- * hit, switch, mega evolution, boost, status, and faint plays sequentially like Showdown.
- */
-function splitChunkIntoBeats(chunk: string): ProtocolBeat[] {
-  const rawLines = chunk.split('\n').filter(l => l.trim().length > 0);
-  const beats: ProtocolBeat[] = [];
-  let i = 0;
-
-  while (i < rawLines.length) {
-    const line = rawLines[i];
-    if (!line.startsWith('|')) {
-      i++;
-      continue;
-    }
-    const cmd = line.slice(1).split('|')[0];
-
-    // Group consecutive instant / metadata lines together
-    if (INSTANT_CMDS.has(cmd)) {
-      const group: string[] = [line];
-      i++;
-      while (i < rawLines.length) {
-        const nextLine = rawLines[i];
-        if (!nextLine.startsWith('|')) {
-          i++;
-          continue;
-        }
-        const nextCmd = nextLine.slice(1).split('|')[0];
-        if (INSTANT_CMDS.has(nextCmd)) {
-          group.push(nextLine);
-          i++;
-        } else {
-          break;
-        }
-      }
-      beats.push({ lines: group, instant: true });
-      continue;
-    }
-
-    // Group -mega + immediate detailschange into one beat
-    if (cmd === '-mega') {
-      const group = [line];
-      if (i + 1 < rawLines.length && rawLines[i + 1].startsWith('|detailschange|')) {
-        group.push(rawLines[i + 1]);
-        i += 2;
-      } else {
-        i++;
-      }
-      beats.push({ lines: group, instant: false });
-      continue;
-    }
-
-    // Group modifier callouts (-supereffective/-crit/-resisted) with the immediately following -damage
-    if (MODIFIER_CMDS.has(cmd)) {
-      const group = [line];
-      i++;
-      while (i < rawLines.length) {
-        const nc = rawLines[i].startsWith('|') ? rawLines[i].slice(1).split('|')[0] : '';
-        if (MODIFIER_CMDS.has(nc) || nc === '-damage') {
-          group.push(rawLines[i]);
-          i++;
-          if (nc === '-damage') break;
-        } else {
-          break;
-        }
-      }
-      beats.push({ lines: group, instant: false });
-      continue;
-    }
-
-    // Group -damage with trailing -supereffective / -crit / -resisted if emitted after damage
-    if (cmd === '-damage') {
-      const group = [line];
-      i++;
-      while (i < rawLines.length) {
-        const nc = rawLines[i].startsWith('|') ? rawLines[i].slice(1).split('|')[0] : '';
-        if (MODIFIER_CMDS.has(nc)) {
-          group.push(rawLines[i]);
-          i++;
-        } else {
-          break;
-        }
-      }
-      beats.push({ lines: group, instant: false });
-      continue;
-    }
-
-    // Single beat for move, switch, drag, -heal, -boost, -unboost, -status, faint, -weather, -fieldstart, -sidestart, turn, win, tie
-    beats.push({ lines: [line], instant: false });
-    i++;
-  }
-
-  return beats;
 }
 
 export class ChampionsBattleController {
@@ -217,6 +70,13 @@ export class ChampionsBattleController {
   private playbackIdleResolvers: (() => void)[] = [];
   private activeSleepInterrupt: (() => void) | null = null;
 
+  // Replay recording state
+  private replayId: string;
+  private recordedChunks: string[] = [];
+  private recordedThoughts: ReplayThought[] = [];
+  private p1TeamSpecies: string[] = [];
+  private p2TeamSpecies: string[] = [];
+
   constructor(
     params: StartBattleParams,
     onStateChange: (state: BattleViewState) => void,
@@ -225,6 +85,7 @@ export class ChampionsBattleController {
     onPlaybackStateChange?: (isPlaying: boolean) => void
   ) {
     this.params = params;
+    this.replayId = `rep_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
     const fmt = FORMAT_OPTIONS.find(f => f.id === params.formatId) || FORMAT_OPTIONS[0];
     this.state = createInitialBattleState(fmt.isDoubles, params.p1Name, params.p2Name);
     this.onStateChange = onStateChange;
@@ -272,6 +133,12 @@ export class ChampionsBattleController {
   }
 
   private appendThoughtToState(base: BattleViewState, sideId: SideId, bubble: ThoughtBubble): BattleViewState {
+    this.recordedThoughts.push({
+      turn: base.turn,
+      side: sideId,
+      speaker: bubble.speaker,
+      text: bubble.text,
+    });
     return {
       ...base,
       p1Thought: sideId === 'p1' ? bubble : base.p1Thought,
@@ -314,6 +181,39 @@ export class ChampionsBattleController {
 
       resolve(command);
     }
+  }
+
+  exportReplay(): BattleReplay | null {
+    const protocol = compactProtocol(this.recordedChunks.join('\n'));
+    if (!protocol) return null;
+    const fmt = FORMAT_OPTIONS.find(f => f.id === this.params.formatId) || FORMAT_OPTIONS[0];
+    const p1Species = (this.p1TeamSpecies.length > 0
+      ? this.p1TeamSpecies
+      : this.state.p1.roster.map(r => r.species)
+    ).slice(0, 6);
+    const p2Species = (this.p2TeamSpecies.length > 0
+      ? this.p2TeamSpecies
+      : this.state.p2.roster.map(r => r.species)
+    ).slice(0, 6);
+
+    return {
+      version: 1,
+      format: REPLAY_FILE_FORMAT,
+      id: this.replayId,
+      createdAt: Date.now(),
+      formatId: this.params.formatId,
+      formatName: fmt.shortName,
+      mode: this.params.mode,
+      isDoubles: this.state.isDoubles,
+      p1Name: this.state.p1.name,
+      p2Name: this.state.p2.name,
+      p1Species,
+      p2Species,
+      winner: this.state.winner || '未分胜负',
+      turns: this.state.turn,
+      protocol,
+      thoughts: [...this.recordedThoughts],
+    };
   }
 
   forfeit() {
@@ -435,6 +335,9 @@ export class ChampionsBattleController {
     try {
       for await (const chunk of this.streams.omniscient) {
         if (this.aborted) break;
+        if (chunk.trim()) {
+          this.recordedChunks.push(chunk);
+        }
         const beats = splitChunkIntoBeats(chunk);
         if (beats.length === 0) continue;
         this.beatQueue.push(...beats);
@@ -501,200 +404,15 @@ export class ChampionsBattleController {
   }
 
   private async playSingleBeat(beat: ProtocolBeat) {
-    const prevState = this.state;
-    const chunkText = beat.lines.join('\n');
-    const firstParts = beat.lines[0].slice(1).split('|');
-    const cmd = firstParts[0];
-
-    // 1. Move beat: apply log/state first, then run full official Showdown move animation!
-    if (cmd === 'move') {
-      this.state = applyProtocolChunk(this.state, chunkText);
-      this.onStateChange(this.state);
-
-      const attacker = parseIdentSlot(firstParts[1]);
-      const moveNameRaw = firstParts[2] || '';
-      const target = parseIdentSlot(firstParts[3]);
-      const info = getMoveInfo(moveNameRaw);
-      if (attacker) {
-        await this.emitVfx({
-          kind: 'move',
-          moveId: toID(moveNameRaw),
-          moveName: info.zhName,
-          category: info.category as 'Physical' | 'Special' | 'Status',
-          attacker,
-          target,
-        });
-      }
-      return;
-    }
-
-    // 2. Mega Evolution beat: play official Mega Evolution light burst, then reveal Mega form!
-    if (cmd === '-mega') {
-      const target = parseIdentSlot(firstParts[1]);
-      if (target) {
-        void this.emitVfx({
-          kind: 'callout',
-          callout: { side: target.side, slot: target.slot, text: '超级进化！', tone: 'mega' },
-        });
-        await this.emitVfx({ kind: 'mega', target });
-      }
-      this.state = applyProtocolChunk(this.state, chunkText);
-      this.onStateChange(this.state);
-      await this.sleepInterruptible(160);
-      return;
-    }
-
-    // 3. Switch / Drag beat: place sprite and throw Pokéball!
-    if (cmd === 'switch' || cmd === 'drag' || cmd === 'replace') {
-      this.state = applyProtocolChunk(this.state, chunkText);
-      this.onStateChange(this.state);
-      const target = parseIdentSlot(firstParts[1]);
-      if (target) {
-        await this.emitVfx({ kind: 'switch', target });
-      }
-      return;
-    }
-
-    // 4. Faint beat: play faint drop animation first, then mark fainted
-    if (cmd === 'faint') {
-      const target = parseIdentSlot(firstParts[1]);
-      if (target) {
-        await this.emitVfx({ kind: 'faint', target });
-      }
-      this.state = applyProtocolChunk(this.state, chunkText);
-      this.onStateChange(this.state);
-      await this.sleepInterruptible(120);
-      return;
-    }
-
-    // 5. Damage / Modifiers beat (-damage, -supereffective, -resisted, -crit, -immune, -miss)
-    if (cmd === '-damage' || MODIFIER_CMDS.has(cmd)) {
-      this.state = applyProtocolChunk(this.state, chunkText);
-      this.onStateChange(this.state);
-
-      let hitTarget: SlotRef | null = null;
-      let dmgPct = 0;
-      let effTag: { text: string; tone: 'super' | 'resist' | 'crit' | 'miss' } | null = null;
-
-      for (const l of beat.lines) {
-        const p = l.slice(1).split('|');
-        const c = p[0];
-        const t = parseIdentSlot(p[1]);
-        if (c === '-damage' && t) {
-          hitTarget = t;
-          const prevMon = (t.side === 'p1' ? prevState.p1 : prevState.p2).active[t.slot];
-          const curMon = (t.side === 'p1' ? this.state.p1 : this.state.p2).active[t.slot];
-          if (prevMon && curMon) {
-            dmgPct = Math.max(0, prevMon.hpPct - curMon.hpPct);
-          }
-        } else if (c === '-supereffective') {
-          effTag = { text: '效果绝佳！', tone: 'super' };
-          if (!hitTarget && t) hitTarget = t;
-        } else if (c === '-crit') {
-          effTag = { text: '击中要害！', tone: 'crit' };
-          if (!hitTarget && t) hitTarget = t;
-        } else if (c === '-resisted') {
-          effTag = { text: '效果不好', tone: 'resist' };
-          if (!hitTarget && t) hitTarget = t;
-        } else if (c === '-immune') {
-          effTag = { text: '没有效果', tone: 'miss' };
-          if (!hitTarget && t) hitTarget = t;
-        } else if (c === '-miss') {
-          effTag = { text: '未命中！', tone: 'miss' };
-          const missTarget = parseIdentSlot(p[2]) || t;
-          if (!hitTarget && missTarget) hitTarget = missTarget;
-        }
-      }
-
-      if (hitTarget) {
-        if (dmgPct > 0) {
-          void this.emitVfx({
-            kind: 'callout',
-            callout: { side: hitTarget.side, slot: hitTarget.slot, text: `-${dmgPct}%`, tone: 'damage' },
-          });
-        }
-        if (effTag) {
-          void this.emitVfx({
-            kind: 'callout',
-            callout: { side: hitTarget.side, slot: hitTarget.slot, text: effTag.text, tone: effTag.tone },
-          });
-        }
-        if (dmgPct > 0) {
-          await this.emitVfx({ kind: 'hit', target: hitTarget });
-        } else {
-          await this.sleepInterruptible(260);
-        }
-      } else {
-        await this.sleepInterruptible(220);
-      }
-      return;
-    }
-
-    // 6. Heal beat
-    if (cmd === '-heal') {
-      this.state = applyProtocolChunk(this.state, chunkText);
-      this.onStateChange(this.state);
-      const target = parseIdentSlot(firstParts[1]);
-      if (target) {
-        const prevMon = (target.side === 'p1' ? prevState.p1 : prevState.p2).active[target.slot];
-        const curMon = (target.side === 'p1' ? this.state.p1 : this.state.p2).active[target.slot];
-        const gain = prevMon && curMon ? Math.max(0, curMon.hpPct - prevMon.hpPct) : 0;
-        if (gain > 0) {
-          void this.emitVfx({
-            kind: 'callout',
-            callout: { side: target.side, slot: target.slot, text: `+${gain}%`, tone: 'heal' },
-          });
-        }
-        await this.emitVfx({ kind: 'heal', target });
-      }
-      return;
-    }
-
-    // 7. Stat boost / unboost beat
-    if (cmd === '-boost' || cmd === '-unboost') {
-      this.state = applyProtocolChunk(this.state, chunkText);
-      this.onStateChange(this.state);
-      const target = parseIdentSlot(firstParts[1]);
-      if (target) {
-        const statZh = STAT_ZH[firstParts[2] || ''] || firstParts[2] || '';
-        const amt = parseInt(firstParts[3] || '1', 10) || 1;
-        const isUp = cmd === '-boost';
-        void this.emitVfx({
-          kind: 'callout',
-          callout: {
-            side: target.side,
-            slot: target.slot,
-            text: `${statZh} ${isUp ? `+${amt}` : `-${amt}`}`,
-            tone: isUp ? 'boost' : 'unboost',
-          },
-        });
-        await this.emitVfx({ kind: 'boost', target, isUp });
-      }
-      return;
-    }
-
-    // 8. Status beat
-    if (cmd === '-status') {
-      this.state = applyProtocolChunk(this.state, chunkText);
-      this.onStateChange(this.state);
-      const target = parseIdentSlot(firstParts[1]);
-      const st = firstParts[2] || '';
-      if (target && st) {
-        const label = STATUS_ZH[st]?.label || st;
-        void this.emitVfx({
-          kind: 'callout',
-          callout: { side: target.side, slot: target.slot, text: label, tone: 'status' },
-        });
-        await this.emitVfx({ kind: 'status', target, status: st });
-      }
-      return;
-    }
-
-    // Default beat (weather, fieldstart, sidestart, ability, turn, win, etc.)
-    this.state = applyProtocolChunk(this.state, chunkText);
-    this.onStateChange(this.state);
-    const delay = cmd === 'turn' ? 140 : cmd === '-ability' ? 160 : cmd === 'win' || cmd === 'tie' ? 200 : 180;
-    await this.sleepInterruptible(delay);
+    await executeProtocolBeat(beat, {
+      getState: () => this.state,
+      setState: next => {
+        this.state = next;
+        this.onStateChange(next);
+      },
+      emitVfx: event => this.emitVfx(event),
+      sleep: ms => this.sleepInterruptible(ms),
+    });
   }
 
   private async consumeSide(sideId: SideId) {
@@ -709,6 +427,16 @@ export class ChampionsBattleController {
             const rawJson = line.slice('|request|'.length).trim();
             if (!rawJson) continue;
             const req = JSON.parse(rawJson);
+            if (Array.isArray(req?.side?.pokemon) && req.side.pokemon.length > 0) {
+              const speciesList = req.side.pokemon
+                .map((p: any) => String(p.details || '').split(',')[0].trim())
+                .filter(Boolean);
+              if (sideId === 'p1' && this.p1TeamSpecies.length === 0) {
+                this.p1TeamSpecies = speciesList;
+              } else if (sideId === 'p2' && this.p2TeamSpecies.length === 0) {
+                this.p2TeamSpecies = speciesList;
+              }
+            }
             if (req.wait) continue;
             errorRetries = 0;
             await this.handleRequest(sideId, req);
