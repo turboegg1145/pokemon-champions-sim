@@ -45,14 +45,16 @@ export function buildSlotOptions(
       if (m.disabled) return;
       const moveNum = mIdx + 1;
       const info = getMoveInfo(m.id || m.move);
+      // Respect request-level target override first (e.g. recharge or 2-turn moves like Dig/Fly/Phantom Force/Solar Beam)
+      const effectiveTarget = m.target || info.target;
       const needsTarget =
         isDoubles &&
-        ['normal', 'any', 'adjacentFoe', 'adjacentAllyOrSelf', 'adjacentAlly'].includes(info.target);
+        ['normal', 'any', 'adjacentFoe', 'adjacentAllyOrSelf', 'adjacentAlly'].includes(effectiveTarget);
 
       const megaSuffix = canMega ? ' mega' : '';
       const megaTag = canMega ? '[+超级进化]' : '';
 
-      if (needsTarget && activeFoeSlots.length > 0 && !['adjacentAlly', 'adjacentAllyOrSelf'].includes(info.target)) {
+      if (needsTarget && activeFoeSlots.length > 0 && !['adjacentAlly', 'adjacentAllyOrSelf'].includes(effectiveTarget)) {
         for (const foe of activeFoeSlots) {
           const eff = info.category === 'Status' ? 1 : getEffectiveness(info.type, foe.mon.types);
           const effStr = info.category === 'Status' ? '' : eff >= 2 ? `(${eff}x绝佳)` : eff === 0 ? '(无效)' : eff < 1 ? `(${eff}x抵抗)` : '';
@@ -139,6 +141,11 @@ function scoreOption(
     if (!targetFoe) return 10 + jitter;
 
     if (info.category === 'Status') {
+      if (info.id === 'revivalblessing') {
+        const hasFaintedAlly = (req.side?.pokemon || []).some((p: any) => p.condition === '0 fnt');
+        if (!hasFaintedAlly) return -120;
+        return (myMon && myMon.hpPct < 55 ? 120 : 102) + jitter;
+      }
       if (PROTECT_IDS.has(info.id)) {
         const base = style === 'stall' ? 58 : state.isDoubles ? 42 : 25;
         return (myMon && myMon.hpPct < 45 ? base + 20 : base) + jitter;
@@ -265,23 +272,32 @@ export function chooseTacticalAction(
     };
   }
 
-  // 2. Force Switch
+  // 2. Force Switch (normal replacement OR Revival Blessing fainted ally selection)
   if (req.forceSwitch) {
     const used = new Set<number>();
     const foeSide = sideId === 'p1' ? state.p2 : state.p1;
     const foes = foeSide.active.filter(Boolean).filter(m => !m!.fainted) as NonNullable<typeof foeSide.active[number]>[];
     const parts: string[] = [];
     const switchedNames: string[] = [];
+    const revivedNames: string[] = [];
 
-    req.forceSwitch.forEach((need: boolean) => {
+    req.forceSwitch.forEach((need: boolean, slotIdx: number) => {
       if (!need) {
         parts.push('pass');
         return;
       }
+      const isReviving = Boolean(req.side?.pokemon?.[slotIdx]?.reviving);
       const candidates: { slot: number; score: number; zh: string }[] = [];
       (req.side?.pokemon || []).forEach((p: any, idx: number) => {
         const slotNum = idx + 1;
-        if (p.active || p.condition === '0 fnt' || used.has(slotNum)) return;
+        if (used.has(slotNum)) return;
+        const isFainted = p.condition === '0 fnt';
+        if (isReviving) {
+          // Revival Blessing: must target a fainted ally (including a same-turn fainted active ally in doubles)
+          if (!isFainted) return;
+        } else {
+          if (p.active || isFainted) return;
+        }
         const info = getSpeciesInfo(p.details);
         let offense = 0;
         let defense = 0;
@@ -289,9 +305,16 @@ export function chooseTacticalAction(
           for (const t of info.types) offense = Math.max(offense, getEffectiveness(t, foe.types));
           for (const ft of foe.types) defense = Math.max(defense, getEffectiveness(ft, info.types));
         }
+        const bst =
+          info.baseStats.hp +
+          info.baseStats.atk +
+          info.baseStats.def +
+          info.baseStats.spa +
+          info.baseStats.spd +
+          info.baseStats.spe;
         candidates.push({
           slot: slotNum,
-          score: offense * 40 - defense * 30 + Math.random() * 8,
+          score: isReviving ? bst / 10 + offense * 25 - defense * 12 + Math.random() * 8 : offense * 40 - defense * 30 + Math.random() * 8,
           zh: getZhSpecies(p.details),
         });
       });
@@ -299,15 +322,20 @@ export function chooseTacticalAction(
       if (candidates[0]) {
         used.add(candidates[0].slot);
         parts.push(`switch ${candidates[0].slot}`);
-        switchedNames.push(candidates[0].zh);
+        if (isReviving) revivedNames.push(candidates[0].zh);
+        else switchedNames.push(candidates[0].zh);
       } else {
         parts.push('pass');
       }
     });
 
+    const thoughtParts: string[] = [];
+    if (revivedNames.length) thoughtParts.push(`发动复生祈祷，复活 ${revivedNames.join('、')} 重返战局！`);
+    if (switchedNames.length) thoughtParts.push(`果断派上 ${switchedNames.join('、')} 接管战场！`);
+
     return {
       command: parts.join(', '),
-      thought: switchedNames.length ? `果断派上 ${switchedNames.join('、')} 接管战场！` : '继续迎战！',
+      thought: thoughtParts.length ? thoughtParts.join(' ') : '继续迎战！',
       source: 'tactical',
     };
   }
@@ -321,7 +349,7 @@ export function chooseTacticalAction(
 
   for (let slotIdx = 0; slotIdx < activeCount; slotIdx++) {
     const mon = req.side?.pokemon?.[slotIdx];
-    if (!req.active[slotIdx] || mon?.condition === '0 fnt') {
+    if (!req.active[slotIdx] || mon?.condition === '0 fnt' || Boolean(mon?.commanding)) {
       cmds.push('pass');
       continue;
     }

@@ -662,39 +662,78 @@ ${myList}
       return fallback('模型输出格式异常');
     }
 
-    // Case 2: Force Switch
+    // Case 2: Force Switch (normal replacement OR Revival Blessing fainted ally selection)
     if (req.forceSwitch) {
-      const needCount = req.forceSwitch.filter(Boolean).length;
-      const candidates: { slot: number; label: string }[] = [];
-      (req.side?.pokemon || []).forEach((p: any, idx: number) => {
-        if (!p.active && p.condition !== '0 fnt') {
-          candidates.push({ slot: idx + 1, label: `[${idx + 1}] ${getZhSpecies(p.details)} (HP ${p.condition})` });
-        }
+      const team: any[] = req.side?.pokemon || [];
+      const neededSlots: Array<{
+        slotIdx: number;
+        isReviving: boolean;
+        candidates: { slot: number; label: string }[];
+      }> = [];
+
+      req.forceSwitch.forEach((need: boolean, sIdx: number) => {
+        if (!need) return;
+        const isReviving = Boolean(team[sIdx]?.reviving);
+        const cands: { slot: number; label: string }[] = [];
+        team.forEach((p: any, idx: number) => {
+          const isFainted = p.condition === '0 fnt';
+          if (isReviving) {
+            if (isFainted) {
+              cands.push({ slot: idx + 1, label: `[${idx + 1}] ${getZhSpecies(p.details)} (濒死 -> 复活50%HP)` });
+            }
+          } else {
+            if (!p.active && !isFainted) {
+              cands.push({ slot: idx + 1, label: `[${idx + 1}] ${getZhSpecies(p.details)} (HP ${p.condition})` });
+            }
+          }
+        });
+        neededSlots.push({ slotIdx: sIdx, isReviving, candidates: cands });
       });
-      if (candidates.length === 0) return fallback();
+
+      if (neededSlots.length === 0 || neededSlots.some(s => s.candidates.length === 0)) {
+        return fallback();
+      }
+
+      const slotPromptLines = neededSlots
+        .map(s => {
+          const modeText = s.isReviving ? '复生祈祷（必须选濒死队友复活）' : '补位上场（选存活后排）';
+          return `槽位 ${s.slotIdx + 1} [${modeText}] 可选:\n${s.candidates.map(c => `  ${c.label}`).join('\n')}`;
+        })
+        .join('\n\n');
 
       const prompt = `${summary}
-需要补位上场 ${needCount} 只宝可梦，可选后排：
-${candidates.map(c => c.label).join('\n')}
+需要依次为以下 ${neededSlots.length} 个位置选择目标（编号不可重复）：
+${slotPromptLines}
 
 严格返回 JSON（不要 Markdown 代码块）：
-{"slots": [选中的${needCount}个不重复编号], "thought": "35字以内中文换人理由"}`;
+{"slots": [按上述槽位顺序填写${neededSlots.length}个不重复编号], "thought": "35字以内中文战术理由"}`;
 
       const raw = await callLLM(config, personaObj.systemPrompt, prompt);
       const parsed = extractJsonObject(raw);
-      if (parsed && Array.isArray(parsed.slots)) {
-        const chosen: number[] = [];
-        const validSet = new Set(candidates.map(c => c.slot));
-        for (const n of parsed.slots) {
-          const num = parseInt(String(n), 10);
-          if (validSet.has(num) && !chosen.includes(num)) chosen.push(num);
+      if (parsed && Array.isArray(parsed.slots) && parsed.slots.length >= neededSlots.length) {
+        const chosenBySlot = new Map<number, number>();
+        const usedNums = new Set<number>();
+        let valid = true;
+        for (let i = 0; i < neededSlots.length; i++) {
+          const num = parseInt(String(parsed.slots[i]), 10);
+          const slotValidSet = new Set(neededSlots[i].candidates.map(c => c.slot));
+          if (!slotValidSet.has(num) || usedNums.has(num)) {
+            valid = false;
+            break;
+          }
+          usedNums.add(num);
+          chosenBySlot.set(neededSlots[i].slotIdx, num);
         }
-        if (chosen.length >= needCount) {
-          let ptr = 0;
-          const parts = req.forceSwitch.map((need: boolean) => (need ? `switch ${chosen[ptr++]}` : 'pass'));
+        if (valid) {
+          const parts = req.forceSwitch.map((need: boolean, sIdx: number) =>
+            need ? `switch ${chosenBySlot.get(sIdx)}` : 'pass'
+          );
+          const anyReviving = neededSlots.some(s => s.isReviving);
           return {
             command: parts.join(', '),
-            thought: String(parsed.thought || '稳健补位接管局势！').trim().slice(0, 72),
+            thought: String(parsed.thought || (anyReviving ? '发动复生祈祷逆转局势！' : '稳健补位接管局势！'))
+              .trim()
+              .slice(0, 72),
             source: 'llm',
           };
         }
@@ -707,7 +746,7 @@ ${candidates.map(c => c.label).join('\n')}
     const perSlotOptions: (EnumeratedOption[] | null)[] = [];
     for (let s = 0; s < activeCount; s++) {
       const mon = req.side?.pokemon?.[s];
-      if (!req.active[s] || mon?.condition === '0 fnt') {
+      if (!req.active[s] || mon?.condition === '0 fnt' || Boolean(mon?.commanding)) {
         perSlotOptions.push(null);
       } else {
         perSlotOptions.push(buildSlotOptions(req, s, state, sideId, new Set()));

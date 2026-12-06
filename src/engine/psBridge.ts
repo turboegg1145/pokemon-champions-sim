@@ -5,6 +5,7 @@ import { PokedexText as ZhPokedex } from '../vendor/ps/data/text/zh-cn/pokedex';
 import { MovesText as ZhMoves } from '../vendor/ps/data/text/zh-cn/moves';
 import { AbilitiesText as ZhAbilities } from '../vendor/ps/data/text/zh-cn/abilities';
 import { ItemsText as ZhItems } from '../vendor/ps/data/text/zh-cn/items';
+import { DefaultText as ZhDefault } from '../vendor/ps/data/text/zh-cn/default';
 import spriteManifest from '../data/champions-sprites.json';
 
 export { Dex, BattleStream, getPlayerStreams, Teams, toID };
@@ -442,6 +443,97 @@ export function getSpriteUrl(speciesOrId: string): string {
     }
   }
   return `./sprites/pikachu.webp`;
+}
+
+function resolveZhTemplateEntry(
+  table: Record<string, any>,
+  id: string,
+  field: 'damage' | 'heal'
+): string | null {
+  let curId = id;
+  for (let depth = 0; depth < 3; depth++) {
+    const val = table[curId]?.[field];
+    if (typeof val !== 'string' || !val) return null;
+    if (val.startsWith('#')) {
+      curId = toID(val.slice(1));
+      continue;
+    }
+    return val.trim();
+  }
+  return null;
+}
+
+/**
+ * Format Showdown `[from] ...` damage/heal messages directly from upstream `src/vendor/ps/data/text/zh-cn/`.
+ */
+export function formatZhProtocolEffect(
+  kind: 'damage' | 'heal',
+  fromSrc: string,
+  pokemonName: string,
+  ofName?: string
+): { sentence: string; sourceLabel: string } {
+  const clean = fromSrc.trim();
+  if (!clean) return { sentence: '', sourceLabel: '' };
+
+  let template: string | null = null;
+  let sourceLabel = '';
+  let itemZh = '';
+  let moveZh = '';
+  let abilityZh = '';
+
+  if (/^item:\s*/i.test(clean)) {
+    const raw = clean.replace(/^item:\s*/i, '').trim();
+    const id = toID(raw);
+    itemZh = getZhItem(raw);
+    sourceLabel = itemZh ? `道具：${itemZh}` : clean;
+    template = resolveZhTemplateEntry(ZhItems as Record<string, any>, id, kind);
+  } else if (/^ability:\s*/i.test(clean)) {
+    const raw = clean.replace(/^ability:\s*/i, '').trim();
+    const id = toID(raw);
+    abilityZh = getZhAbility(raw);
+    sourceLabel = abilityZh ? `特性：${abilityZh}` : clean;
+    template = resolveZhTemplateEntry(ZhAbilities as Record<string, any>, id, kind);
+  } else if (/^move:\s*/i.test(clean)) {
+    const raw = clean.replace(/^move:\s*/i, '').trim();
+    const id = toID(raw);
+    moveZh = getZhMove(raw);
+    sourceLabel = moveZh ? `招式：${moveZh}` : clean;
+    template = resolveZhTemplateEntry(ZhMoves as Record<string, any>, id, kind);
+  } else {
+    const id = toID(clean);
+    template =
+      resolveZhTemplateEntry(ZhDefault as Record<string, any>, id, kind) ||
+      resolveZhTemplateEntry(ZhMoves as Record<string, any>, id, kind) ||
+      resolveZhTemplateEntry(ZhItems as Record<string, any>, id, kind) ||
+      resolveZhTemplateEntry(ZhAbilities as Record<string, any>, id, kind);
+    const maybeMove = (ZhMoves as Record<string, any>)[id]?.name;
+    const maybeItem = (ZhItems as Record<string, any>)[id]?.name;
+    const maybeAbility = (ZhAbilities as Record<string, any>)[id]?.name;
+    const maybeWeather = (ZhDefault as Record<string, any>)[id]?.weatherName;
+    sourceLabel =
+      maybeWeather ||
+      FIELD_ZH[clean] ||
+      SIDE_COND_ZH[clean] ||
+      WEATHER_ZH[clean] ||
+      maybeMove ||
+      (maybeItem ? `道具：${maybeItem}` : '') ||
+      (maybeAbility ? `特性：${maybeAbility}` : '') ||
+      (id === 'recoil' ? '反作用力' : id === 'brn' ? '灼伤' : id === 'psn' ? '中毒' : id === 'tox' ? '剧毒' : id === 'drain' ? '吸取体力' : clean);
+  }
+
+  let sentence = '';
+  if (template) {
+    sentence = template
+      .replace(/\{POKEMON\}/g, pokemonName)
+      .replace(/\{SOURCE\}/g, ofName || '对手')
+      .replace(/\{ITEM\}/g, itemZh || sourceLabel)
+      .replace(/\{MOVE\}/g, moveZh || sourceLabel)
+      .replace(/\{ABILITY\}/g, abilityZh || sourceLabel)
+      .replace(/\{EFFECT\}/g, sourceLabel)
+      .trim();
+  }
+
+  return { sentence, sourceLabel };
 }
 
 export function generateRandomChampionsTeam(formatId: ChampionsFormatId): string {

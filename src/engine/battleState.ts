@@ -4,6 +4,7 @@ import {
   STAT_ZH,
   Teams,
   WEATHER_ZH,
+  formatZhProtocolEffect,
   getSpeciesInfo,
   getZhAbility,
   getZhItem,
@@ -126,12 +127,26 @@ export function createInitialBattleState(
   };
 }
 
-function parseSlot(ident: string): { side: SideId; slot: number; nick: string } | null {
+function parseSlot(ident: string): { side: SideId; slot: number; nick: string; hasSlot: boolean } | null {
   const m = ident.match(/^(p[12])([ab])?:\s*(.*)$/);
   if (!m) return null;
   const side = m[1] as SideId;
+  const hasSlot = Boolean(m[2]);
   const slot = m[2] === 'b' ? 1 : 0;
-  return { side, slot, nick: m[3] || '' };
+  return { side, slot, nick: m[3] || '', hasSlot };
+}
+
+function findRosterByIdentNick(sideState: SideState, nick: string): RosterMon | undefined {
+  const cleanNick = nick.trim();
+  if (!cleanNick) return undefined;
+  const targetId = toID(cleanNick);
+  const direct = sideState.roster.find(
+    r => toID(r.species) === targetId || toID(r.ident.split(':').slice(1).join(':')) === targetId
+  );
+  if (direct) return direct;
+  const info = getSpeciesInfo(cleanNick);
+  const speciesId = toID(info.name);
+  return sideState.roster.find(r => toID(r.species) === speciesId);
 }
 
 function parseDetails(details: string): { species: string; level: number; gender: string } {
@@ -359,8 +374,44 @@ export function applyProtocolChunk(prev: BattleViewState, chunk: string): Battle
         const slotInfo = parseSlot(parts[1] || '');
         if (!slotInfo) break;
         const sideState = slotInfo.side === 'p1' ? next.p1 : next.p2;
-        const mon = sideState.active[slotInfo.slot];
         const cond = parseCondition(parts[2] || '');
+        const fromPart = parts.find(p => p.startsWith('[from] '));
+        const fromSrc = fromPart ? fromPart.replace('[from] ', '').trim() : '';
+        const isRevivalBlessing = cmd === '-heal' && toID(fromSrc.replace(/^move:\s*/i, '')) === 'revivalblessing';
+
+        // Non-active party heal/revive (e.g. |-heal|p1: Pikachu|55/110|[from] move: Revival Blessing)
+        // Must update the target party member in roster instead of overwriting active[0].
+        if (!slotInfo.hasSlot || isRevivalBlessing) {
+          const matchedRoster = findRosterByIdentNick(sideState, slotInfo.nick);
+          const targetSpecies = matchedRoster?.species || getSpeciesInfo(slotInfo.nick).name || slotInfo.nick;
+          const targetZh = matchedRoster?.zhName || getZhSpecies(targetSpecies);
+          if (matchedRoster) {
+            matchedRoster.hpPct = cond.hpPct;
+            matchedRoster.status = cond.status;
+            matchedRoster.fainted = cond.fainted;
+          } else if (targetSpecies) {
+            upsertRoster(sideState, targetSpecies, 50, parts[2] || '', false);
+          }
+          // In doubles, if a same-turn fainted active ally is revived in place, update its slot too
+          const activeMatch = sideState.active.find(
+            a => a && (toID(a.species) === toID(targetSpecies) || toID(a.ident.split(':').slice(1).join(':')) === toID(slotInfo.nick))
+          );
+          if (activeMatch && (isRevivalBlessing || activeMatch.fainted)) {
+            activeMatch.hp = cond.hp;
+            activeMatch.maxHp = cond.maxHp;
+            activeMatch.hpPct = cond.hpPct;
+            activeMatch.status = cond.status;
+            activeMatch.fainted = cond.fainted;
+          }
+          if (isRevivalBlessing) {
+            pushLog('status', `✨ ${targetZh} 借由【复生祈祷】复活了（HP ${cond.hpPct}%）！`, slotInfo.side);
+          } else if (cmd === '-heal') {
+            pushLog('status', `${targetZh} 回复了体力（当前 ${cond.hpPct}%）`, slotInfo.side);
+          }
+          break;
+        }
+
+        const mon = sideState.active[slotInfo.slot];
         if (mon) {
           const prevPct = mon.hpPct;
           mon.hp = cond.hp;
@@ -372,18 +423,16 @@ export function applyProtocolChunk(prev: BattleViewState, chunk: string): Battle
           upsertRoster(sideState, mon.species, mon.level, parts[2] || '', true);
 
           // Extract legally revealed item or ability from [from] tags (e.g. [from] item: Life Orb)
-          const fromPart = parts.find(p => p.startsWith('[from] '));
-          if (fromPart) {
-            const src = fromPart.replace('[from] ', '').trim();
+          if (fromSrc) {
             const r = sideState.roster.find(x => toID(x.species) === toID(mon.species));
-            if (src.startsWith('item:')) {
-              const itemZh = getZhItem(src.slice(5).trim());
+            if (fromSrc.startsWith('item:')) {
+              const itemZh = getZhItem(fromSrc.slice(5).trim());
               if (itemZh) {
                 mon.item = itemZh;
                 if (r) r.item = itemZh;
               }
-            } else if (src.startsWith('ability:')) {
-              const abZh = getZhAbility(src.slice(8).trim());
+            } else if (fromSrc.startsWith('ability:')) {
+              const abZh = getZhAbility(fromSrc.slice(8).trim());
               if (abZh) {
                 mon.ability = abZh;
                 if (r) r.ability = abZh;
@@ -393,11 +442,33 @@ export function applyProtocolChunk(prev: BattleViewState, chunk: string): Battle
 
           const diff = Math.abs(prevPct - cond.hpPct);
           if (diff > 0) {
-            const fromTag = parts[3]?.startsWith('[from]') ? `（${parts[3].replace('[from] ', '')}）` : '';
+            const ofPart = parts.find(p => p.startsWith('[of] '));
+            const ofSlot = ofPart ? parseSlot(ofPart.replace('[of] ', '').trim()) : null;
+            const ofMon = ofSlot
+              ? (ofSlot.side === 'p1' ? next.p1 : next.p2).active[ofSlot.slot]?.zhName || getZhSpecies(ofSlot.nick)
+              : undefined;
+            const effectZh = fromSrc
+              ? formatZhProtocolEffect(cmd === '-damage' ? 'damage' : 'heal', fromSrc, mon.zhName, ofMon)
+              : { sentence: '', sourceLabel: '' };
+            const fromTag = effectZh.sourceLabel ? `（${effectZh.sourceLabel}）` : '';
             if (cmd === '-damage') {
-              pushLog('damage', `${mon.zhName} 受到 ${diff}% 伤害（剩余 ${cond.hpPct}%）${fromTag}`, slotInfo.side);
+              if (effectZh.sentence) {
+                const detailTag = effectZh.sourceLabel && !effectZh.sentence.includes(effectZh.sourceLabel.replace(/^道具：|^特性：|^招式：/, ''))
+                  ? `${effectZh.sourceLabel} `
+                  : '';
+                pushLog('damage', `${effectZh.sentence}（${detailTag}-${diff}%，剩余 ${cond.hpPct}%）`, slotInfo.side);
+              } else {
+                pushLog('damage', `${mon.zhName} 受到 ${diff}% 伤害（剩余 ${cond.hpPct}%）${fromTag}`, slotInfo.side);
+              }
             } else {
-              pushLog('status', `${mon.zhName} 回复了 ${diff}% HP（当前 ${cond.hpPct}%）`, slotInfo.side);
+              if (effectZh.sentence) {
+                const detailTag = effectZh.sourceLabel && !effectZh.sentence.includes(effectZh.sourceLabel.replace(/^道具：|^特性：|^招式：/, ''))
+                  ? `${effectZh.sourceLabel} `
+                  : '';
+                pushLog('status', `${effectZh.sentence}（${detailTag}+${diff}%，当前 ${cond.hpPct}%）`, slotInfo.side);
+              } else {
+                pushLog('status', `${mon.zhName} 回复了 ${diff}% HP（当前 ${cond.hpPct}%）${fromTag}`, slotInfo.side);
+              }
             }
           }
         }
@@ -440,6 +511,14 @@ export function applyProtocolChunk(prev: BattleViewState, chunk: string): Battle
         const slotInfo = parseSlot(parts[1] || '');
         if (!slotInfo) break;
         const sideState = slotInfo.side === 'p1' ? next.p1 : next.p2;
+        if (!slotInfo.hasSlot) {
+          const r = findRosterByIdentNick(sideState, slotInfo.nick);
+          if (r) {
+            r.status = '';
+            pushLog('status', `${r.zhName} 的异常状态解除了！`, slotInfo.side);
+          }
+          break;
+        }
         const mon = sideState.active[slotInfo.slot];
         if (mon) {
           mon.status = '';

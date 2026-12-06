@@ -59,6 +59,8 @@ export class ChampionsBattleController {
 
   private p1PendingResolve: ((cmd: string) => void) | null = null;
   private p1PendingKind: RequestKind | null = null;
+  private p1LastSubmittedReq: any | null = null;
+  private p1LastSubmittedKind: RequestKind | null = null;
   private p1SubmittedPreview = false;
   private p1SubmittedActiveCount = 0;
   private p2ActiveReqCount = 0;
@@ -162,6 +164,8 @@ export class ChampionsBattleController {
       const kind = this.p1PendingKind;
       this.p1PendingResolve = null;
       this.p1PendingKind = null;
+      this.p1LastSubmittedReq = this.state.p1Request;
+      this.p1LastSubmittedKind = kind;
 
       if (kind === 'preview') this.p1SubmittedPreview = true;
       else if (kind === 'active') this.p1SubmittedActiveCount += 1;
@@ -231,6 +235,8 @@ export class ChampionsBattleController {
     this.skipPlayback();
     this.p1PendingResolve = null;
     this.p1PendingKind = null;
+    this.p1LastSubmittedReq = null;
+    this.p1LastSubmittedKind = null;
     this.pendingP2Thought = null;
     this.p2ThinkingLabel = null;
     this.resolvePlaybackIdle();
@@ -423,35 +429,106 @@ export class ChampionsBattleController {
       for await (const chunk of sideStream) {
         if (this.aborted) break;
         for (const line of chunk.split('\n')) {
-          if (line.startsWith('|request|')) {
-            const rawJson = line.slice('|request|'.length).trim();
-            if (!rawJson) continue;
-            const req = JSON.parse(rawJson);
-            if (Array.isArray(req?.side?.pokemon) && req.side.pokemon.length > 0) {
-              const speciesList = req.side.pokemon
-                .map((p: any) => String(p.details || '').split(',')[0].trim())
-                .filter(Boolean);
-              if (sideId === 'p1' && this.p1TeamSpecies.length === 0) {
-                this.p1TeamSpecies = speciesList;
-              } else if (sideId === 'p2' && this.p2TeamSpecies.length === 0) {
-                this.p2TeamSpecies = speciesList;
-              }
-            }
-            if (req.wait) continue;
-            errorRetries = 0;
-            await this.handleRequest(sideId, req);
-          } else if (line.startsWith('|error|')) {
-            // If an invalid choice somehow happens, recover safely via tactical AI fallback (bounded to prevent infinite loops)
-            const currentReq = sideId === 'p1' ? this.state.p1Request : this.state.p2Request;
-            if (currentReq && !this.state.ended && errorRetries < 2) {
-              errorRetries += 1;
-              if (errorRetries === 1) {
-                const recovery = chooseTacticalAction(currentReq, this.state, sideId, 'balanced');
-                if (recovery.command) {
-                  void sideStream.write(recovery.command);
-                  continue;
+          try {
+            if (line.startsWith('|request|')) {
+              const rawJson = line.slice('|request|'.length).trim();
+              if (!rawJson) continue;
+              const req = JSON.parse(rawJson);
+              if (Array.isArray(req?.side?.pokemon) && req.side.pokemon.length > 0) {
+                const speciesList = req.side.pokemon
+                  .map((p: any) => String(p.details || '').split(',')[0].trim())
+                  .filter(Boolean);
+                if (sideId === 'p1' && this.p1TeamSpecies.length === 0) {
+                  this.p1TeamSpecies = speciesList;
+                } else if (sideId === 'p2' && this.p2TeamSpecies.length === 0) {
+                  this.p2TeamSpecies = speciesList;
                 }
               }
+              if (req.wait) continue;
+              if (sideId === 'p1') {
+                this.p1LastSubmittedReq = null;
+                this.p1LastSubmittedKind = null;
+              }
+              errorRetries = 0;
+              await this.handleRequest(sideId, req);
+            } else if (line.startsWith('|error|')) {
+              if (this.state.ended) continue;
+              const errMsg = line.slice('|error|'.length).trim();
+
+              // For [Unavailable choice] (e.g. maybeTrapped / maybeDisabled), Showdown immediately emits an updated |request|.
+              // Let the upcoming updated |request| drive the re-selection instead of double-writing.
+              if (errMsg.startsWith('[Unavailable choice]')) {
+                if (sideId === 'p1' && this.params.mode === 'pve') {
+                  if (this.p1LastSubmittedKind === 'preview') this.p1SubmittedPreview = false;
+                  else if (this.p1LastSubmittedKind === 'active') {
+                    this.p1SubmittedActiveCount = Math.max(0, this.p1SubmittedActiveCount - 1);
+                  }
+                  this.state = {
+                    ...this.state,
+                    logs: [
+                      ...this.state.logs,
+                      {
+                        id: Date.now() + Math.floor(Math.random() * 1000),
+                        turn: this.state.turn,
+                        kind: 'system',
+                        text: `⚠️ 当前指令不可用，请重新选择（${errMsg.replace(/^\[Unavailable choice\]\s*/, '')}）`,
+                      },
+                    ],
+                  };
+                  this.onStateChange(this.state);
+                }
+                continue;
+              }
+
+              // Human P1 received [Invalid choice]: restore the previous request so the player can re-pick instead of deadlocking!
+              if (sideId === 'p1' && this.params.mode === 'pve') {
+                const restoreReq = this.state.p1Request || this.p1LastSubmittedReq;
+                const restoreKind = this.p1LastSubmittedKind;
+                this.p1LastSubmittedReq = null;
+                this.p1LastSubmittedKind = null;
+                if (restoreKind === 'preview') this.p1SubmittedPreview = false;
+                else if (restoreKind === 'active') {
+                  this.p1SubmittedActiveCount = Math.max(0, this.p1SubmittedActiveCount - 1);
+                }
+                if (restoreReq) {
+                  this.state = {
+                    ...this.state,
+                    logs: [
+                      ...this.state.logs,
+                      {
+                        id: Date.now() + Math.floor(Math.random() * 1000),
+                        turn: this.state.turn,
+                        kind: 'system',
+                        text: `⚠️ 指令无效，请重新选择（${errMsg.replace(/^\[Invalid choice\]\s*/, '')}）`,
+                      },
+                    ],
+                  };
+                  this.onStateChange(this.state);
+                  await this.handleRequest('p1', restoreReq);
+                }
+                continue;
+              }
+
+              // AI side error recovery: try tactical fallback once, then guaranteed legal 'default'
+              const currentReq = sideId === 'p1' ? this.state.p1Request : this.state.p2Request;
+              if (errorRetries < 2) {
+                errorRetries += 1;
+                if (errorRetries === 1 && currentReq) {
+                  const recovery = chooseTacticalAction(currentReq, this.state, sideId, 'balanced');
+                  if (recovery.command) {
+                    void sideStream.write(recovery.command);
+                    continue;
+                  }
+                }
+                void sideStream.write('default');
+              } else {
+                void sideStream.write('default');
+              }
+            }
+          } catch (innerErr) {
+            // Never allow an unexpected error inside a single line handler to kill the side stream loop
+            console.error(`[BattleController] consumeSide(${sideId}) error:`, innerErr);
+            if (!this.state.ended && !(sideId === 'p1' && this.params.mode === 'pve')) {
               void sideStream.write('default');
             }
           }

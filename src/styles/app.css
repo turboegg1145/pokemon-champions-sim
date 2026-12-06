@@ -1535,6 +1535,35 @@ button {
   cursor: not-allowed;
 }
 
+.switch-only-deck.is-reviving .whatdo-bar {
+  color: #15803d;
+}
+
+.ps-switch-btn.is-revive-target {
+  border-color: #16a34a;
+  background: linear-gradient(to bottom, #f0fdf4 0%, #dcfce7 100%);
+  color: #14532d;
+  opacity: 1;
+  cursor: pointer;
+}
+
+.ps-switch-btn.is-revive-target:hover:not(:disabled) {
+  border-color: #15803d;
+  background: linear-gradient(to bottom, #dcfce7 0%, #bbf7d0 100%);
+}
+
+.ps-sw-revive-tag {
+  margin-left: auto;
+  flex-shrink: 0;
+  padding: 1px 5px;
+  border-radius: 3px;
+  background: #16a34a;
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
 .ps-picon {
   width: 28px;
   height: 28px;
@@ -4238,4 +4267,19 @@ dialog.replay-dialog::backdrop {
   .btn-danger-ghost {
     margin-left: 0;
   }
+}
+
+/* Switch hint */
+.switchselect-lbl {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.switch-hint {
+  font-size: 11px;
+  font-weight: 400;
+  color: #5a6b7d;
 }

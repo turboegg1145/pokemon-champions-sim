@@ -75,44 +75,46 @@ export const CommandDeck: React.FC<CommandDeckProps> = ({
     targetType: string;
   } | null>(null);
 
-  useEffect(() => {
-    setPickedSlots([]);
-    setSlotIndex(0);
-    setQueuedCmds([]);
-    setUsedSwitches([]);
-    setUsedMegaThisTurn(false);
-    setMegaToggle(false);
-    setPendingTargetMove(null);
-
-    if (req && req.active && !req.forceSwitch && !req.teamPreview) {
+  const computeInitialSlotState = (r: any): { slotIdx: number; autoCmds: string[] } => {
+    if (r && r.active && !r.forceSwitch && !r.teamPreview) {
       let firstNeed = 0;
       const autoCmds: string[] = [];
-      while (firstNeed < req.active.length) {
-        const mon = req.side?.pokemon?.[firstNeed];
-        if (!req.active[firstNeed] || mon?.condition === '0 fnt') {
+      while (firstNeed < r.active.length) {
+        const mon = r.side?.pokemon?.[firstNeed];
+        if (!r.active[firstNeed] || mon?.condition === '0 fnt' || Boolean(mon?.commanding)) {
           autoCmds.push('pass');
           firstNeed++;
         } else {
           break;
         }
       }
-      if (firstNeed > 0) {
-        setSlotIndex(firstNeed);
-        setQueuedCmds(autoCmds);
-      }
+      return { slotIdx: firstNeed, autoCmds };
     }
-    if (req && req.forceSwitch) {
+    if (r && r.forceSwitch) {
       let firstNeed = 0;
       const autoCmds: string[] = [];
-      while (firstNeed < req.forceSwitch.length && !req.forceSwitch[firstNeed]) {
+      while (firstNeed < r.forceSwitch.length && !r.forceSwitch[firstNeed]) {
         autoCmds.push('pass');
         firstNeed++;
       }
-      if (firstNeed > 0) {
-        setSlotIndex(firstNeed);
-        setQueuedCmds(autoCmds);
-      }
+      return { slotIdx: firstNeed, autoCmds };
     }
+    return { slotIdx: 0, autoCmds: [] };
+  };
+
+  const resetSlotSelection = () => {
+    const init = computeInitialSlotState(req);
+    setPickedSlots([]);
+    setSlotIndex(init.slotIdx);
+    setQueuedCmds(init.autoCmds);
+    setUsedSwitches([]);
+    setUsedMegaThisTurn(false);
+    setMegaToggle(false);
+    setPendingTargetMove(null);
+  };
+
+  useEffect(() => {
+    resetSlotSelection();
   }, [req]);
 
   // 1. Battle Ended
@@ -352,7 +354,7 @@ export const CommandDeck: React.FC<CommandDeckProps> = ({
     let nextIdx = slotIndex + 1;
     while (nextIdx < totalSlots) {
       const mon = req.side?.pokemon?.[nextIdx];
-      if (!req.active[nextIdx] || mon?.condition === '0 fnt') {
+      if (!req.active[nextIdx] || mon?.condition === '0 fnt' || Boolean(mon?.commanding)) {
         nextCmds.push('pass');
         nextIdx++;
       } else {
@@ -370,26 +372,55 @@ export const CommandDeck: React.FC<CommandDeckProps> = ({
     }
   };
 
-  // 5. Force Switch
+  // 5. Force Switch (normal replacement OR Revival Blessing fainted ally selection)
   if (req.forceSwitch) {
-    const bench: any[] = req.side?.pokemon || [];
-    const aliveBench = bench
+    const teamList: any[] = req.side?.pokemon || [];
+    // Guard first render before useEffect advances slotIndex past leading false slots
+    let effectiveSlot = slotIndex;
+    if (!req.forceSwitch[effectiveSlot]) {
+      const firstTrue = req.forceSwitch.findIndex(Boolean);
+      if (firstTrue >= 0) effectiveSlot = firstTrue;
+    }
+    const actorMon = teamList[effectiveSlot];
+    const isReviving = Boolean(actorMon?.reviving);
+    const actorZh = actorMon ? getZhSpecies(actorMon.details) : '';
+
+    // Align strictly with upstream pokemon-showdown-client (battle-choices.ts & panel-battle.tsx):
+    // - Revival Blessing allows selecting ANY fainted ally (including a same-turn fainted active ally in doubles)
+    // - Normal forceSwitch only allows non-active unfainted bench allies
+    const candidates = teamList
       .map((p, idx) => ({ p, slotNum: idx + 1, cond: parseCondition(p.condition) }))
-      .filter(x => !x.p.active && !x.cond.fainted && !usedSwitches.includes(x.slotNum));
+      .filter(x => {
+        if (usedSwitches.includes(x.slotNum)) return false;
+        return isReviving ? x.cond.fainted : !x.p.active && !x.cond.fainted;
+      });
+
+    const hasManualChoice = queuedCmds.some(c => c !== 'pass');
 
     return (
-      <div className="ps-controls switch-only-deck">
+      <div className={`ps-controls switch-only-deck ${isReviving ? 'is-reviving' : ''}`}>
         <div className="whatdo-bar">
-          <strong>请选择补位上场的宝可梦{state.isDoubles ? `（位置 ${slotIndex + 1}）` : ''}</strong>
+          <div className="whatdo-left">
+            <strong>
+              {isReviving
+                ? `✨ ${actorZh || '宝可梦'} 发动了【复生祈祷】！请选择要复活的濒死队友${state.isDoubles ? `（位置 ${effectiveSlot + 1}）` : ''}`
+                : `请选择补位上场的宝可梦${state.isDoubles ? `（位置 ${effectiveSlot + 1}）` : ''}`}
+            </strong>
+            {hasManualChoice && (
+              <button type="button" className="btn-link" onClick={resetSlotSelection}>
+                取消重选
+              </button>
+            )}
+          </div>
         </div>
         <div className="switchmenu">
-          {aliveBench.map(({ p, slotNum, cond }) => {
+          {candidates.map(({ p, slotNum, cond }) => {
             const zh = getZhSpecies(p.details);
             return (
               <button
                 key={`fs-${slotNum}`}
                 type="button"
-                className="ps-switch-btn"
+                className={`ps-switch-btn ${isReviving ? 'is-revive-target' : ''}`}
                 onClick={() => {
                   onInspectPokemon(null);
                   pushSlotCommand(`switch ${slotNum}`, slotNum);
@@ -408,15 +439,21 @@ export const CommandDeck: React.FC<CommandDeckProps> = ({
               >
                 <img src={getSpriteUrl(p.details)} alt={zh} className="ps-picon" />
                 <span className="ps-sw-name">{zh}</span>
+                {isReviving && <span className="ps-sw-revive-tag">复活 50%</span>}
                 <span className="ps-sw-hp">
-                  <span style={{ width: `${cond.hpPct}%`, background: getMiniHpColor(cond.hpPct) }} />
+                  <span
+                    style={{
+                      width: `${isReviving ? 50 : cond.hpPct}%`,
+                      background: isReviving ? '#22c55e' : getMiniHpColor(cond.hpPct),
+                    }}
+                  />
                 </span>
               </button>
             );
           })}
-          {aliveBench.length === 0 && (
+          {candidates.length === 0 && (
             <button type="button" className="btn btn-ps-primary" onClick={() => pushSlotCommand('pass')}>
-              跳过补位
+              {isReviving ? '无可复活队友（跳过）' : '跳过补位'}
             </button>
           )}
         </div>
@@ -436,16 +473,18 @@ export const CommandDeck: React.FC<CommandDeckProps> = ({
   const handleMoveClick = (m: any, mIdx: number) => {
     const moveNum = mIdx + 1;
     const info = getMoveInfo(m.id || m.move);
+    // Respect request-level target override first (e.g. recharge / 2-turn moves like Dig/Fly/Phantom Force/Solar Beam)
+    const effectiveTarget = m.target || info.target;
     const needsTarget =
       state.isDoubles &&
-      ['normal', 'any', 'adjacentFoe', 'adjacentAllyOrSelf', 'adjacentAlly'].includes(info.target);
+      ['normal', 'any', 'adjacentFoe', 'adjacentAllyOrSelf', 'adjacentAlly'].includes(effectiveTarget);
 
     if (needsTarget) {
       setPendingTargetMove({
         moveNum,
         moveName: info.zhName,
         mega: megaToggle && canMega,
-        targetType: info.target,
+        targetType: effectiveTarget,
       });
       return;
     }
@@ -476,17 +515,11 @@ export const CommandDeck: React.FC<CommandDeckProps> = ({
             <strong>{currentMonZh}</strong> 要做什么？
             {state.isDoubles && <em className="slot-tag">位置 {slotIndex + 1}</em>}
           </span>
-          {queuedCmds.length > 0 && (
+          {queuedCmds.some(c => c !== 'pass') && (
             <button
               type="button"
               className="btn-link"
-              onClick={() => {
-                setSlotIndex(0);
-                setQueuedCmds([]);
-                setUsedSwitches([]);
-                setUsedMegaThisTurn(false);
-                setPendingTargetMove(null);
-              }}
+              onClick={resetSlotSelection}
             >
               取消重选
             </button>
@@ -643,7 +676,10 @@ export const CommandDeck: React.FC<CommandDeckProps> = ({
 
       {/* Official Showdown Switch Menu */}
       <div className="ps-section-row switch-row">
-        <div className="ps-section-label switchselect-lbl">{trapped ? '无法替换' : '替换'}</div>
+        <div className="ps-section-label switchselect-lbl">
+          <span>{trapped ? '无法替换' : '替换'}</span>
+          <small className="switch-hint">点左侧小头像可查看技能与道具</small>
+        </div>
         <div className="switchmenu">
           {benchList.map(({ p, slotNum, cond, zh }) => {
             const disabled = trapped || p.active || cond.fainted || usedSwitches.includes(slotNum);

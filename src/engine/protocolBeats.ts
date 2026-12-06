@@ -288,6 +288,13 @@ export async function executeProtocolBeat(beat: ProtocolBeat, hooks: BeatPlaybac
   if (cmd === '-heal') {
     const nextState = applyProtocolChunk(prevState, chunkText);
     hooks.setState(nextState);
+    const hasActiveSlot = /^p[12][ab]:/.test(firstParts[1] || '');
+    const fromPart = firstParts.find(p => p.startsWith('[from] '));
+    const isRevival = Boolean(fromPart && toID(fromPart.replace(/^\[from\]\s*(move:\s*)?/i, '')) === 'revivalblessing');
+    if (!hasActiveSlot || isRevival) {
+      await hooks.sleep(320);
+      return;
+    }
     const target = parseIdentSlot(firstParts[1]);
     if (target) {
       const prevMon = (target.side === 'p1' ? prevState.p1 : prevState.p2).active[target.slot];
