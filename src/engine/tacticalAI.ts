@@ -41,12 +41,15 @@ export function buildSlotOptions(
       .map((m, i) => (m && !m.fainted ? { mon: m, loc: i + 1 } : null))
       .filter(Boolean) as { mon: NonNullable<typeof foeSide.active[number]>; loc: number }[];
 
+    const mySide = sideId === 'p1' ? state.p1 : state.p2;
     activeReq.moves.forEach((m: any, mIdx: number) => {
       if (m.disabled) return;
       const moveNum = mIdx + 1;
       const info = getMoveInfo(m.id || m.move);
-      // Respect request-level target override first (e.g. recharge or 2-turn moves like Dig/Fly/Phantom Force/Solar Beam)
-      const effectiveTarget = m.target || info.target;
+      // Showdown's Side.chooseMove() ONLY allows targetLoc when request-level `m.target`
+      // is present and in CHOOSABLE_TARGETS. Locked moves (turn 2 of Electro Shot / Solar Beam /
+      // Dig / Fly / Outrage / Recharge, etc.) omit `m.target` and reject any targetLoc.
+      const effectiveTarget = typeof m.target === 'string' ? m.target : '';
       const needsTarget =
         isDoubles &&
         ['normal', 'any', 'adjacentFoe', 'adjacentAllyOrSelf', 'adjacentAlly'].includes(effectiveTarget);
@@ -54,14 +57,46 @@ export function buildSlotOptions(
       const megaSuffix = canMega ? ' mega' : '';
       const megaTag = canMega ? '[+超级进化]' : '';
 
-      if (needsTarget && activeFoeSlots.length > 0 && !['adjacentAlly', 'adjacentAllyOrSelf'].includes(effectiveTarget)) {
-        for (const foe of activeFoeSlots) {
-          const eff = info.category === 'Status' ? 1 : getEffectiveness(info.type, foe.mon.types);
-          const effStr = info.category === 'Status' ? '' : eff >= 2 ? `(${eff}x绝佳)` : eff === 0 ? '(无效)' : eff < 1 ? `(${eff}x抵抗)` : '';
+      if (needsTarget && (effectiveTarget === 'adjacentAlly' || effectiveTarget === 'adjacentAllyOrSelf')) {
+        const partnerIdx = slotIdx === 0 ? 1 : 0;
+        const partnerMon = mySide.active[partnerIdx];
+        if (partnerMon && !partnerMon.fainted) {
           options.push({
             index: options.length,
-            command: `move ${moveNum} +${foe.loc}${megaSuffix}`,
-            label: `使用【${info.zhName}】${megaTag} 瞄准对手 ${foe.mon.zhName}${effStr}`,
+            command: `move ${moveNum} -${partnerIdx + 1}${megaSuffix}`,
+            label: `使用【${info.zhName}】${megaTag} 指向队友 ${partnerMon.zhName}`,
+          });
+        }
+        if (effectiveTarget === 'adjacentAllyOrSelf') {
+          const selfMon = mySide.active[slotIdx];
+          options.push({
+            index: options.length,
+            command: `move ${moveNum} -${slotIdx + 1}${megaSuffix}`,
+            label: `使用【${info.zhName}】${megaTag} 指向自身 ${selfMon?.zhName || ''}`,
+          });
+        } else if (!partnerMon || partnerMon.fainted) {
+          options.push({
+            index: options.length,
+            command: `move ${moveNum} -${partnerIdx + 1}${megaSuffix}`,
+            label: `使用【${info.zhName}】${megaTag} 指向队友位 ${partnerIdx + 1}`,
+          });
+        }
+      } else if (needsTarget) {
+        if (activeFoeSlots.length > 0) {
+          for (const foe of activeFoeSlots) {
+            const eff = info.category === 'Status' ? 1 : getEffectiveness(info.type, foe.mon.types);
+            const effStr = info.category === 'Status' ? '' : eff >= 2 ? `(${eff}x绝佳)` : eff === 0 ? '(无效)' : eff < 1 ? `(${eff}x抵抗)` : '';
+            options.push({
+              index: options.length,
+              command: `move ${moveNum} +${foe.loc}${megaSuffix}`,
+              label: `使用【${info.zhName}】${megaTag} 瞄准对手 ${foe.mon.zhName}${effStr}`,
+            });
+          }
+        } else {
+          options.push({
+            index: options.length,
+            command: `move ${moveNum} +1${megaSuffix}`,
+            label: `使用【${info.zhName}】${megaTag} 瞄准敌方左位`,
           });
         }
       } else {

@@ -404,6 +404,11 @@ export const BattleStage = forwardRef<BattleStageHandle, BattleStageProps>(
           await scene.playMove(event.moveId, event.category, event.attacker, event.target);
           return;
         }
+        if (event.kind === 'prepare') {
+          setMoveCaption(`蓄力【${event.moveName}】`);
+          await scene.playPrepare(event.moveId, event.attacker, event.target);
+          return;
+        }
         if (event.kind === 'mega') {
           setMoveCaption('超级进化！');
           await scene.playMega(event.target);

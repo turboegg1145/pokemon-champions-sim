@@ -1047,6 +1047,8 @@ export function buildMoveTooltipData(params: {
       ? `${moveEntry.pp}/${moveEntry.maxpp}`
       : undefined;
 
+  const isLockedMove = Boolean(moveEntry && typeof moveEntry.target !== 'string' && moveEntry.pp === undefined);
+
   return {
     id: info.id,
     zhName: info.zhName,
@@ -1065,7 +1067,9 @@ export function buildMoveTooltipData(params: {
     priorityNote,
     description: info.shortDesc || '无额外效果。',
     mechanicsSummary: buildMechanicsSummary(mv),
-    targetText: getDisplayedTargetZh(moveEntry?.target || mv.target || 'normal', state.isDoubles),
+    targetText: isLockedMove
+      ? '目标：已锁定（本回合自动执行）'
+      : getDisplayedTargetZh(moveEntry?.target || mv.target || 'normal', state.isDoubles),
     tags,
     effectivenessRows,
   };

@@ -504,7 +504,7 @@ export class ChampionsBattleController {
                     ],
                   };
                   this.onStateChange(this.state);
-                  await this.handleRequest('p1', restoreReq);
+                  await this.handleRequest('p1', { ...restoreReq });
                 }
                 continue;
               }

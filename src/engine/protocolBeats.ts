@@ -29,8 +29,6 @@ export const INSTANT_CMDS = new Set([
   'showteam',
   '-hint',
   '-message',
-  '-prepare',
-  '-anim',
   '-activate',
   '-item',
   '-enditem',
@@ -165,14 +163,60 @@ export async function executeProtocolBeat(beat: ProtocolBeat, hooks: BeatPlaybac
   const cmd = firstParts[0];
 
   // 1. Move beat: apply log/state first, then run full official Showdown move animation
+  // (skip firing animation when `[still]` is present, e.g. 2-turn charge or failed move; `-prepare` / `-anim` handle those)
   if (cmd === 'move') {
     hooks.setState(applyProtocolChunk(prevState, chunkText));
+
+    if (firstParts.includes('[still]')) {
+      return;
+    }
 
     const attacker = parseIdentSlot(firstParts[1]);
     const moveNameRaw = firstParts[2] || '';
     const target = parseIdentSlot(firstParts[3]);
     const info = getMoveInfo(moveNameRaw);
     if (attacker) {
+      await hooks.emitVfx({
+        kind: 'move',
+        moveId: toID(moveNameRaw),
+        moveName: info.zhName,
+        category: info.category as 'Physical' | 'Special' | 'Status',
+        attacker,
+        target,
+      });
+    }
+    return;
+  }
+
+  // 1b. Two-turn prepare beat (e.g. Electro Shot / Solar Beam / Meteor Beam charging)
+  if (cmd === '-prepare') {
+    hooks.setState(applyProtocolChunk(prevState, chunkText));
+
+    const attacker = parseIdentSlot(firstParts[1]);
+    const moveNameRaw = firstParts[2] || '';
+    const target = parseIdentSlot(firstParts[3]);
+    const info = getMoveInfo(moveNameRaw);
+    if (attacker && moveNameRaw) {
+      await hooks.emitVfx({
+        kind: 'prepare',
+        moveId: toID(moveNameRaw),
+        moveName: info.zhName,
+        attacker,
+        target,
+      });
+    }
+    return;
+  }
+
+  // 1c. Explicit move animation beat (e.g. Electro Shot firing in rain after -prepare + -boost)
+  if (cmd === '-anim') {
+    hooks.setState(applyProtocolChunk(prevState, chunkText));
+
+    const attacker = parseIdentSlot(firstParts[1]);
+    const moveNameRaw = firstParts[2] || '';
+    const target = parseIdentSlot(firstParts[3]);
+    const info = getMoveInfo(moveNameRaw);
+    if (attacker && moveNameRaw) {
       await hooks.emitVfx({
         kind: 'move',
         moveId: toID(moveNameRaw),

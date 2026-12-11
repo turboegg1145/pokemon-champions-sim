@@ -369,6 +369,17 @@ export function applyProtocolChunk(prev: BattleViewState, chunk: string): Battle
         }
         break;
       }
+      case '-prepare': {
+        const slotInfo = parseSlot(parts[1] || '');
+        const rawMove = parts[2] || '';
+        if (slotInfo && rawMove) {
+          const sideState = slotInfo.side === 'p1' ? next.p1 : next.p2;
+          const mon = sideState.active[slotInfo.slot];
+          const moveName = getZhMove(rawMove);
+          pushLog('status', `${mon?.zhName || getZhSpecies(slotInfo.nick)} 正在蓄力准备【${moveName}】！`, slotInfo.side);
+        }
+        break;
+      }
       case '-damage':
       case '-heal': {
         const slotInfo = parseSlot(parts[1] || '');

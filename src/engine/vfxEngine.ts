@@ -625,6 +625,30 @@ export class PsVfxScene {
     await this.runAndAwait(1700);
   }
 
+  async playPrepare(
+    moveId: string,
+    attackerRef: SlotRef,
+    targetRef?: SlotRef | null
+  ): Promise<void> {
+    this.prepareRun();
+    const attacker = this.makeSprite(attackerRef);
+    const defender = this.makeSprite(targetRef || this.getDefaultDefender(attackerRef));
+
+    const entry = (BattleMoveAnims as Record<string, any>)[moveId];
+    const prepareFn =
+      typeof entry?.prepareAnim === 'function'
+        ? entry.prepareAnim
+        : (BattleOtherAnims as Record<string, any>).chargestatus?.anim;
+
+    try {
+      prepareFn?.(this, [attacker, defender]);
+    } catch {
+      // Never let an exotic prepare script interrupt the battle
+    }
+
+    await this.runAndAwait(850);
+  }
+
   async playMega(targetRef: SlotRef): Promise<void> {
     this.prepareRun();
     const mon = this.makeSprite(targetRef);

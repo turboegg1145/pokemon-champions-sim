@@ -54,6 +54,13 @@ export type VfxEvent =
       isSpread?: boolean;
     }
   | {
+      kind: 'prepare';
+      moveId: string;
+      moveName: string;
+      attacker: SlotRef;
+      target?: SlotRef | null;
+    }
+  | {
       kind: 'mega';
       target: SlotRef;
     }

@@ -522,8 +522,11 @@ export const CommandDeck: React.FC<CommandDeckProps> = ({
     dismissMoveTooltip();
     const moveNum = mIdx + 1;
     const info = getMoveInfo(m.id || m.move);
-    // Respect request-level target override first (e.g. recharge / 2-turn moves like Dig/Fly/Phantom Force/Solar Beam)
-    const effectiveTarget = m.target || info.target;
+    // Showdown's Side.chooseMove() ONLY permits targetLoc when request-level `m.target`
+    // is present and in CHOOSABLE_TARGETS. Locked moves (turn 2 of 2-turn moves like
+    // Electro Shot / Solar Beam / Meteor Beam / Dig / Fly / Phantom Force, Outrage,
+    // Recharge, Rollout, etc.) intentionally omit `m.target` and reject any targetLoc.
+    const effectiveTarget = typeof m.target === 'string' ? m.target : '';
     const needsTarget =
       state.isDoubles &&
       ['normal', 'any', 'adjacentFoe', 'adjacentAllyOrSelf', 'adjacentAlly'].includes(effectiveTarget);
@@ -609,32 +612,82 @@ export const CommandDeck: React.FC<CommandDeckProps> = ({
             </button>
           </div>
           <div className="target-grid">
-            {state.p2.active.map((foe, fIdx) => {
-              if (!foe || foe.fainted) return null;
-              return (
-                <button
-                  key={`tgt-foe-${fIdx}`}
-                  type="button"
-                  className="target-btn target-foe"
-                  onClick={() =>
-                    pushSlotCommand(
-                      `move ${pendingTargetMove.moveNum} +${fIdx + 1}${pendingTargetMove.mega ? ' mega' : ''}`,
-                      undefined,
-                      pendingTargetMove.mega
-                    )
-                  }
-                >
-                  <img src={getSpriteUrl(foe.species)} alt={foe.zhName} />
-                  <div>
-                    <strong>敌方{fIdx === 0 ? '左位' : '右位'} {foe.zhName}</strong>
-                    <span>HP {foe.hpPct}%</span>
-                  </div>
-                </button>
-              );
-            })}
+            {['normal', 'any', 'adjacentFoe'].includes(pendingTargetMove.targetType) &&
+              (() => {
+                const aliveFoes = state.p2.active
+                  .map((foe, fIdx) => (foe && !foe.fainted ? { foe, fIdx } : null))
+                  .filter(Boolean) as { foe: NonNullable<typeof state.p2.active[number]>; fIdx: number }[];
+
+                if (aliveFoes.length > 0) {
+                  return aliveFoes.map(({ foe, fIdx }) => (
+                    <button
+                      key={`tgt-foe-${fIdx}`}
+                      type="button"
+                      className="target-btn target-foe"
+                      onClick={() =>
+                        pushSlotCommand(
+                          `move ${pendingTargetMove.moveNum} +${fIdx + 1}${pendingTargetMove.mega ? ' mega' : ''}`,
+                          undefined,
+                          pendingTargetMove.mega
+                        )
+                      }
+                    >
+                      <img src={getSpriteUrl(foe.species)} alt={foe.zhName} />
+                      <div>
+                        <strong>敌方{fIdx === 0 ? '左位' : '右位'} {foe.zhName}</strong>
+                        <span>HP {foe.hpPct}%</span>
+                      </div>
+                    </button>
+                  ));
+                }
+
+                // Fallback so foe target picker can never render empty
+                return [0, 1].map(fIdx => (
+                  <button
+                    key={`tgt-foe-fallback-${fIdx}`}
+                    type="button"
+                    className="target-btn target-foe"
+                    onClick={() =>
+                      pushSlotCommand(
+                        `move ${pendingTargetMove.moveNum} +${fIdx + 1}${pendingTargetMove.mega ? ' mega' : ''}`,
+                        undefined,
+                        pendingTargetMove.mega
+                      )
+                    }
+                  >
+                    <div>
+                      <strong>敌方{fIdx === 0 ? '左位' : '右位'}</strong>
+                      <span>位置 +{fIdx + 1}</span>
+                    </div>
+                  </button>
+                ));
+              })()}
             {['adjacentAlly', 'adjacentAllyOrSelf', 'any', 'normal'].includes(pendingTargetMove.targetType) &&
               state.p1.active.map((ally, aIdx) => {
-                if (!ally || ally.fainted || aIdx === slotIndex) return null;
+                const isSelf = aIdx === slotIndex;
+                if (isSelf && pendingTargetMove.targetType !== 'adjacentAllyOrSelf') return null;
+                if (!ally || ally.fainted) {
+                  if (pendingTargetMove.targetType !== 'adjacentAlly' || isSelf) return null;
+                  return (
+                    <button
+                      key={`tgt-ally-empty-${aIdx}`}
+                      type="button"
+                      className="target-btn target-ally"
+                      onClick={() =>
+                        pushSlotCommand(
+                          `move ${pendingTargetMove.moveNum} -${aIdx + 1}${pendingTargetMove.mega ? ' mega' : ''}`,
+                          undefined,
+                          pendingTargetMove.mega
+                        )
+                      }
+                    >
+                      <div>
+                        <strong>队友位 {aIdx + 1}（已倒下）</strong>
+                        <span>施放将失败</span>
+                      </div>
+                    </button>
+                  );
+                }
                 return (
                   <button
                     key={`tgt-ally-${aIdx}`}
@@ -650,7 +703,7 @@ export const CommandDeck: React.FC<CommandDeckProps> = ({
                   >
                     <img src={getSpriteUrl(ally.species)} alt={ally.zhName} />
                     <div>
-                      <strong>队友 {ally.zhName}</strong>
+                      <strong>{isSelf ? `自身 ${ally.zhName}` : `队友 ${ally.zhName}`}</strong>
                       <span>HP {ally.hpPct}%</span>
                     </div>
                   </button>
@@ -710,7 +763,9 @@ export const CommandDeck: React.FC<CommandDeckProps> = ({
                         {info.basePower ? ` ${info.basePower}` : ''}
                       </small>
                       <small className="pp">
-                        {m.pp ?? '-'}/{m.maxpp ?? '-'}
+                        {m.pp === undefined && m.maxpp === undefined && !m.target
+                          ? '已锁定'
+                          : `${m.pp ?? '-'}/${m.maxpp ?? '-'}`}
                       </small>
                     </div>
                   </button>
